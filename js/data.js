@@ -19,7 +19,16 @@ const CONF = {
   achBonus:         0.02,   // +2% por logro
   clickFromBps:     0.03,   // el clic también da 3% de la producción/s
   offlineBaseHours: 4,      // horas de progreso offline base
-  offlineRate:      0.75    // eficiencia del progreso offline
+  offlineRate:      0.75,   // eficiencia del progreso offline
+
+  // --- Meta-prestigio "Ciudad" (M3): una capa por encima de los planos.
+  // Fundar un distrito resetea bricks/gens/floors/upgrades/planos/totalPlanos
+  // (como una demolición, pero un piso más arriba) a cambio de un
+  // multiplicador permanente y mucho más fuerte que planoMult.
+  cityMinPlanos:   500,   // totalPlanos mínimos para poder fundar
+  cityDiv:         100,   // distritos = floor((totalPlanos / div) ^ exp)
+  cityExp:         0.5,
+  cityMult:        1.5    // ×1.5 producción por distrito total (compuesto)
 };
 
 /* ---------- Constructores (generadores de ladrillos) ---------- */
@@ -145,6 +154,63 @@ const PLANO_UPGRADES = [
   }
 ];
 
+/* ---------- Mejoras compradas con distritos (meta-prestigio "Ciudad") ----------
+ * Un nivel por encima del taller de planos: se compran con `S.districts`,
+ * requieren `districtLvl(id)` / `districtCost(def)` / `isDistrictMaxed(def)`
+ * en game.js (mismo patrón que PLANO_UPGRADES + planoLvl/planoCost). */
+
+const DISTRICT_UPGRADES = [
+  {
+    id: 'avenida', name: 'Avenida principal', icon: '🛣️',
+    desc: 'Multiplica ×1.4 toda la producción por nivel.',
+    cost: lvl => 5 * Math.pow(1.9, lvl), max: Infinity,
+    effect: lvl => `×${fmt(Math.pow(1.4, lvl))} producción`
+  },
+  {
+    id: 'banco', name: 'Banco municipal', icon: '🏦',
+    desc: 'Los pisos cuestan un 4% menos por nivel (se suma al Andamiaje modular).',
+    cost: lvl => 8 * Math.pow(2.2, lvl), max: 15,
+    effect: lvl => `−${((1 - Math.pow(0.96, lvl)) * 100).toFixed(1)}% coste de pisos`
+  },
+  {
+    id: 'gremio', name: 'Gremio de constructores', icon: '⚒️',
+    desc: 'Los constructores cuestan un 3% menos por nivel (se suma a Logística de obra).',
+    cost: lvl => 8 * Math.pow(2.2, lvl), max: 15,
+    effect: lvl => `−${((1 - Math.pow(0.97, lvl)) * 100).toFixed(1)}% coste de constructores`
+  },
+  {
+    id: 'archivo', name: 'Archivo municipal', icon: '🗄️',
+    desc: 'Al fundar el próximo distrito, conservas un 20% de los niveles del taller de planos por nivel (100% con nivel 5).',
+    cost: lvl => 20 * Math.pow(3, lvl), max: 5,
+    effect: lvl => lvl === 0 ? 'No se conserva nada' : `Se conserva ${lvl * 20}% del taller de planos`
+  },
+  {
+    id: 'consejo', name: 'Consejo automático', icon: '🏛️',
+    desc: 'Compra mejoras del taller de planos por ti de forma automática.',
+    cost: () => 50, max: 1,
+    effect: lvl => lvl ? 'Activo (se controla en ⚙)' : 'Inactivo'
+  }
+];
+
+/* ---------- Nombres temáticos de distrito ----------
+ * Uno por cada vez que se funda una ciudad (S.cityFoundings), en orden,
+ * cíclico si se funda más veces de las que hay nombres. Pedido abierto en
+ * HISTORIA.md ("Ideas para expandir"): usados en el toast de doFoundCity()
+ * en game.js. Mismo tono que la Crónica (js/features/story.js). */
+
+const DISTRICT_NAMES = [
+  'Distrito de la Tiza',
+  'Distrito de las Facturas Viejas',
+  'Distrito de Don Anselmo',
+  'Distrito del Archivo',
+  'Distrito de la Cuadrilla',
+  'Distrito de las Aduanas Orbitales',
+  'Distrito de la Cláusula 14-B',
+  'Distrito del Pie de Página',
+  'Distrito del Solar de 4×4',
+  'Distrito de la Letra que Aún No Nace'
+];
+
 /* ---------- Nombres de hitos (cada 10 pisos) ---------- */
 
 const MILESTONE_NAMES = [
@@ -194,5 +260,12 @@ const ACHIEVEMENTS = [
   { id: 'e4',  icon: '♻️', name: 'Reciclador',        desc: 'Demuele 10 veces',             check: S => S.prestiges >= 10 },
 
   { id: 'f1',  icon: '⏱️', name: 'Veterano',          desc: 'Juega 1 hora en total',        check: S => S.playtime >= 3600 },
-  { id: 'f2',  icon: '⚡', name: 'A toda máquina',    desc: 'Alcanza 1M de ladrillos/s',    check: () => getProduction() >= 1e6 }
+  { id: 'f2',  icon: '⚡', name: 'A toda máquina',    desc: 'Alcanza 1M de ladrillos/s',    check: () => getProduction() >= 1e6 },
+
+  { id: 'g1',  icon: '🏙️', name: 'Nueva ciudad',      desc: 'Funda tu primer distrito',     check: S => S.totalDistricts >= 1 },
+  { id: 'g2',  icon: '🌆', name: 'Metrópolis',        desc: 'Funda 10 distritos en total',  check: S => S.totalDistricts >= 10 },
+
+  // Logro secreto pedido en HISTORIA.md: coincide con el capítulo final de
+  // la Crónica de la Obra (js/features/story.js, c13).
+  { id: 'g3',  icon: '✒️', name: 'La marca de tiza',   desc: 'Funda 25 distritos y termina la Crónica de la Obra', check: S => (S.totalDistricts || 0) >= 25 }
 ];

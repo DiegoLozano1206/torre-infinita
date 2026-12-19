@@ -40,6 +40,7 @@ Sin asignar todavía. Propuesta sugerida para evitar conflictos:
 |---|---|---|---|
 | Claude | API de buffs temporales en el motor (base para eventos aleatorios) — task Concord `buffs-api` | `js/state.js`, `js/game.js` | listo |
 | Claude | Herramienta de balance (`tools/balance-check.js`) + ronda larga de ajuste — task Concord `balance-tools` | `tools/balance-check.js` (nuevo), `README.md` | listo |
+| Claude | M3: meta-prestigio "Ciudad" sobre planos — datos y lógica — task Concord `city-meta-prestige` | `js/data.js`, `js/state.js`, `js/game.js`, `tools/balance-check.js` | en curso |
 
 ## Mensajes / Pedidos
 

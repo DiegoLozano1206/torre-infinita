@@ -8,7 +8,10 @@ UPGRADES.forEach(u => { UPGRADE_BY_ID[u.id] = u; });
 const PLANO_BY_ID = {};
 PLANO_UPGRADES.forEach(p => { PLANO_BY_ID[p.id] = p; });
 
-/* ---------- Helpers de prestigio ---------- */
+const DISTRICT_BY_ID = {};
+DISTRICT_UPGRADES.forEach(d => { DISTRICT_BY_ID[d.id] = d; });
+
+/* ---------- Helpers de prestigio (planos) ---------- */
 
 function planoLvl(id) {
   return S.planoLevels[id] || 0;
@@ -22,10 +25,25 @@ function isPlanoMaxed(def) {
   return planoLvl(def.id) >= def.max;
 }
 
+/* ---------- Helpers de meta-prestigio (distritos) ---------- */
+/* Mismo patrón que arriba, una capa más alta: ver doFoundCity() más abajo. */
+
+function districtLvl(id) {
+  return S.districtLevels[id] || 0;
+}
+
+function districtCost(def) {
+  return Math.ceil(def.cost(districtLvl(def.id)));
+}
+
+function isDistrictMaxed(def) {
+  return districtLvl(def.id) >= def.max;
+}
+
 /* ---------- Constructores ---------- */
 
 function genCostMult() {
-  return Math.pow(0.98, planoLvl('logistica'));
+  return Math.pow(0.98, planoLvl('logistica')) * Math.pow(0.97, districtLvl('gremio'));
 }
 
 function genCost(i, amount) {
@@ -56,7 +74,7 @@ function isGenVisible(i) {
 /* ---------- Pisos ---------- */
 
 function floorCostMult() {
-  return Math.pow(0.97, planoLvl('modular'));
+  return Math.pow(0.97, planoLvl('modular')) * Math.pow(0.96, districtLvl('banco'));
 }
 
 function floorCost(amount) {
@@ -158,9 +176,21 @@ function buffMult() {
   return m;
 }
 
+/* ---------- Meta-prestigio "Ciudad" ---------- */
+
+/** ×CONF.cityMult por cada distrito fundado (nunca se resetea). */
+function cityMult() {
+  return Math.pow(CONF.cityMult, S.totalDistricts);
+}
+
+function avenidaMult() {
+  return Math.pow(1.4, districtLvl('avenida'));
+}
+
 function globalMult() {
   return floorMult() * milestoneMult() * planoMult() * achMult()
-       * upgradeGlobalMult() * cimientosMult() * buffMult();
+       * upgradeGlobalMult() * cimientosMult() * buffMult()
+       * cityMult() * avenidaMult();
 }
 
 /* ---------- Producción y clic ---------- */
@@ -263,6 +293,17 @@ function buyPlanoUpgrade(id) {
   return true;
 }
 
+function buyDistrictUpgrade(id) {
+  const def = DISTRICT_BY_ID[id];
+  if (!def || isDistrictMaxed(def)) return false;
+  const cost = districtCost(def);
+  if (cost > S.districts) return false;
+  S.districts -= cost;
+  S.districtLevels[id] = districtLvl(id) + 1;
+  if (id === 'consejo') S.autoPlano = true;
+  return true;
+}
+
 /* ---------- Prestigio ---------- */
 
 /**
@@ -302,6 +343,64 @@ function doPrestige() {
   return true;
 }
 
+/* ---------- Meta-prestigio "Ciudad" ---------- */
+
+/**
+ * Distritos al fundar: potencia de los planos totales ganados en esta "era"
+ * (misma forma que planosOnReset, una capa más arriba). Requiere
+ * CONF.cityMinPlanos de totalPlanos acumulados para poder fundar.
+ */
+function districtsOnFound() {
+  if (S.totalPlanos < CONF.cityMinPlanos) return 0;
+  const raw = Math.pow(S.totalPlanos / CONF.cityDiv, CONF.cityExp);
+  return Math.floor(raw);
+}
+
+function canFoundCity() {
+  return districtsOnFound() > 0;
+}
+
+/**
+ * Fundar un distrito nuevo: resetea la torre Y el taller de planos (como una
+ * demolición, pero un piso más arriba) a cambio de `districts` permanentes,
+ * que multiplican la producción mucho más fuerte que un plano (cityMult).
+ * El "Archivo municipal" permite conservar una fracción de los niveles del
+ * taller de planos en vez de perderlos todos.
+ */
+function doFoundCity() {
+  const gain = districtsOnFound();
+  if (gain <= 0) return false;
+
+  const name = DISTRICT_NAMES[S.cityFoundings % DISTRICT_NAMES.length];
+
+  S.districts += gain;
+  S.totalDistricts += gain;
+  S.cityFoundings++;
+
+  const carryPct = Math.min(1, districtLvl('archivo') * 0.2);
+  const carried = {};
+  if (carryPct > 0) {
+    Object.keys(S.planoLevels).forEach(id => {
+      const lvl = Math.floor(S.planoLevels[id] * carryPct);
+      if (lvl > 0) carried[id] = lvl;
+    });
+  }
+
+  S.bricks = 0;
+  S.totalBricks = 0;
+  S.gens = GENERATORS.map(() => 0);
+  S.genLevels = GENERATORS.map(() => 0);
+  S.upgrades = {};
+  S.floors = 0;
+  S.planos = 0;
+  S.totalPlanos = 0;
+  S.prestiges = 0;
+  S.planoLevels = carried;
+
+  toast(`🏙️ ${name} fundado. +${fmt(gain)} distritos`, 'good');
+  return true;
+}
+
 /* ---------- Logros ---------- */
 
 function checkAchievements() {
@@ -332,6 +431,17 @@ function runAutobuyers() {
       if (ratio < bestRatio) { bestRatio = ratio; best = i; }
     }
     if (best >= 0) buyGenerator(best, 1);
+  }
+
+  if (S.autoPlano && districtLvl('consejo') > 0) {
+    let best = null, bestRatio = Infinity;
+    for (const def of PLANO_UPGRADES) {
+      if (isPlanoMaxed(def)) continue;
+      const cost = planoCost(def);
+      if (cost > S.planos) continue;
+      if (cost < bestRatio) { bestRatio = cost; best = def.id; }
+    }
+    if (best) buyPlanoUpgrade(best);
   }
 }
 

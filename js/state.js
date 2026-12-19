@@ -21,6 +21,14 @@ function defaultState() {
     totalPlanos: 0,
     prestiges: 0,
     planoLevels: {},      // id -> nivel
+    autoPlano: false,     // auto-compra del taller de planos (Consejo automático)
+
+    // meta-prestigio "Ciudad" (persiste entre fundaciones de distrito,
+    // que a su vez resetean todo lo de arriba — ver doFoundCity() en game.js)
+    districts: 0,
+    totalDistricts: 0,
+    districtLevels: {},   // id -> nivel
+    cityFoundings: 0,
 
     // logros (persisten)
     achievements: {},
@@ -88,12 +96,14 @@ function migrate(data) {
 
   out.upgrades = data.upgrades || {};
   out.planoLevels = data.planoLevels || {};
+  out.districtLevels = data.districtLevels || {};
   out.achievements = data.achievements || {};
   out.buffs = Array.isArray(data.buffs) ? data.buffs : [];
 
   // Saneado numérico
   ['bricks', 'totalBricks', 'planos', 'totalPlanos', 'prestiges', 'floors',
-   'clicks', 'playtime', 'allTimeBricks'].forEach(k => {
+   'clicks', 'playtime', 'allTimeBricks', 'districts', 'totalDistricts',
+   'cityFoundings'].forEach(k => {
     const v = Number(out[k]);
     out[k] = isFinite(v) && v >= 0 ? v : 0;
   });

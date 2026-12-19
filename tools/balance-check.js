@@ -141,6 +141,49 @@ function run(verbose) {
     planos += gain;
   }
 
+  console.log('\n=== Distritos a través de varias fundaciones de ciudad (meta-prestigio) ===');
+  // No simulamos el juego completo acá (fundar exige totalPlanos altísimos,
+  // fuera del alcance de una sim de minutos): fijamos totalPlanos directo y
+  // probamos la cadena fundar -> gastar en el taller de distritos -> fundar
+  // de nuevo, igual que haría un jugador en partidas muy largas.
+  sb.S = sb.defaultState();
+  let totalPlanosForCity = 2000;
+  let prevDistrictGain = -1;
+  for (let city = 0; city < 5; city++) {
+    sb.S.totalPlanos = totalPlanosForCity;
+    const gain = sb.districtsOnFound();
+    checkFinite(`distritos ganados al fundar #${city}`, gain);
+    sb.doFoundCity();
+    checkFinite(`cityMult tras fundar #${city}`, sb.cityMult());
+    checkFinite(`avenidaMult tras fundar #${city}`, sb.avenidaMult());
+
+    // Gasta todo lo que se pueda en el taller de distritos antes de la próxima fundación
+    let bought = true;
+    while (bought) {
+      bought = false;
+      for (const def of sb.DISTRICT_UPGRADES) {
+        if (!sb.isDistrictMaxed(def) && sb.districtCost(def) <= sb.S.districts) {
+          sb.buyDistrictUpgrade(def.id); bought = true;
+        }
+      }
+    }
+
+    console.log(
+      `ciudad ${city}  totalPlanos=${String(totalPlanosForCity).padStart(6)}  ` +
+      `gana=${String(gain).padStart(4)} distritos  totalDistricts=${String(sb.S.totalDistricts).padStart(5)}  ` +
+      `cityMult=${sb.fmt(sb.cityMult())}  avenidaMult=${sb.fmt(sb.avenidaMult())}`
+    );
+    if (city >= 1 && gain < prevDistrictGain) {
+      problems.push(`Los distritos ganados bajaron entre fundaciones (ciudad ${city - 1}: ${prevDistrictGain} -> ciudad ${city}: ${gain}). ` +
+        'Revisar cityExp/cityDiv en CONF.');
+    }
+    prevDistrictGain = gain;
+    totalPlanosForCity *= 4;   // cada "era" siguiente acumula bastantes más planos
+  }
+  if (sb.S.districts < 0 || sb.S.totalDistricts < 0) {
+    problems.push('S.districts o S.totalDistricts quedaron negativos tras fundar ciudades.');
+  }
+
   console.log('\n=== Formateo de números (bordes de escala) ===');
   const samples = [0, 0.5, 9.456, 999, 999.6, 999988, 1e6, 1e9, 1e15, 1e21, 1e33, 1e100, Infinity, NaN];
   samples.forEach(n => console.log(`  ${String(n).padEnd(12)} -> ${sb.fmt(n)}`));
