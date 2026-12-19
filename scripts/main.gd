@@ -14,8 +14,11 @@ extends Node3D
 ## La UI es un overlay 2D clásico de los idle games en 3D — el mundo es 3D,
 ## los botones no.
 ##
-## Pendiente (ver COORD.md / PLAN.md): resto de pestañas (mejoras, planos,
-## ciudad, logros), assets de Kenney.nl en vez de primitivas, animaciones.
+## El panel lateral con pestañas (Obra/Mejoras/Planos/Ciudad/Logros/Ajustes)
+## vive en scripts/ui_panel.gd.
+##
+## Pendiente (ver COORD.md / PLAN.md): assets de Kenney.nl en vez de
+## primitivas, siluetas distintas por tipo de edificio, animaciones.
 
 const FLOOR_HEIGHT: float = 0.6
 const FLOOR_BASE_SIZE: float = 4.0
@@ -32,7 +35,6 @@ var ui_bricks: Label
 var ui_bps: Label
 var ui_floors: Label
 var ui_mult: Label
-var ui_buy_peon: Button
 
 
 func _ready() -> void:
@@ -261,17 +263,16 @@ func _setup_ui() -> void:
 	ui_floors = _make_label(top, "Pisos demolidos: 0")
 	ui_mult = _make_label(top, "×1")
 
-	var click_btn := _make_button("🔨 ¡Demoler!", Vector2(16, -200))
+	# El botón de golpear es la única acción rápida que queda acá abajo —
+	# comprar minions/pisos/mejoras ahora vive en el panel lateral derecho
+	# (ver scripts/ui_panel.gd), para no duplicar controles.
+	var click_btn := _make_button("🔨 ¡Demoler!", Vector2(16, -80))
 	click_btn.pressed.connect(func(): Game.do_click())
 	root.add_child(click_btn)
 
-	ui_buy_peon = _make_button("Contratar Aprendiz con mazo", Vector2(16, -140))
-	ui_buy_peon.pressed.connect(func(): Game.buy_generator(0))
-	root.add_child(ui_buy_peon)
-
-	var buy_floor_btn := _make_button("Demoler piso", Vector2(16, -80))
-	buy_floor_btn.pressed.connect(func(): Game.buy_floors())
-	root.add_child(buy_floor_btn)
+	var panel := Control.new()
+	panel.set_script(load("res://scripts/ui_panel.gd"))
+	layer.add_child(panel)
 
 
 func _make_label(parent: Control, text: String) -> Label:
@@ -299,7 +300,6 @@ func _refresh_ui() -> void:
 	ui_bps.text = "%s /s" % Format.fmt(Game.get_production())
 	ui_floors.text = "Pisos demolidos: %d" % Game.state.floors
 	ui_mult.text = "×%s" % Format.fmt(Game.global_mult())
-	ui_buy_peon.text = "Contratar Aprendiz con mazo (%s)" % Format.fmt(Game.gen_cost(0, 1))
 
 	var building: Dictionary = Data.building_info(Game.state.prestiges)
 	ui_building.text = "%s %s" % [building.icon, building.name]

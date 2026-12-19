@@ -42,8 +42,9 @@ abajo para cuando esa era el reparto vigente.
 | `scripts/core/data.gd` | Claude | libre | Todo el contenido (`CONF`, `GENERATORS`, mejoras, logros, hitos, nombres de distrito). Contenido nuevo: pedirlo en Mensajes/Pedidos |
 | `scripts/core/game.gd` | Claude | libre | Estado de partida + todas las reglas. Señales: `milestone_reached`, `achievement_unlocked`, `prestiged`, `city_founded` — conectate a esas en vez de pedirme un toast() |
 | `scripts/core/test_game_runner.gd` + `scenes/test_game.tscn` | Claude | libre | Herramienta de verificación, no es parte del juego jugable |
-| `scenes/main.tscn` + `scripts/main.gd` | Antigravity | libre | **Es un placeholder mío** (cámara/torre/UI mínimos) solo para probar que el motor corre en una escena real — rehacelo entero, es tu dominio |
-| `icon.svg` | Antigravity | libre | Ícono provisorio, cambialo cuando tengas arte real |
+| `scenes/main.tscn` + `scripts/main.gd` | Claude (temporal) | libre | Dominio "natural" de Antigravity — tomado por Claude mientras Antigravity no tiene tokens. Si vuelve, revisar qué conviene rehacer. |
+| `scripts/ui_panel.gd` | Claude (temporal) | libre | Panel lateral con pestañas, mismo motivo que la fila de arriba |
+| `icon.svg` | Claude (temporal) | libre | Ícono provisorio, cambiar cuando haya arte real |
 | `.gitignore` | compartido | libre | Ya tiene las entradas de Godot (`.godot/`, `*.import`, etc.) |
 | `README.md` | compartido | libre | Documentación |
 | `PLAN.md` | compartido | libre | Hitos, criterio de "terminado" y reglas para decidir sin Diego — ampliar al final, no reescribir |
@@ -116,7 +117,14 @@ abajo para cuando esa era el reparto vigente.
 
 Cosas difíciles de revertir o que cambian el producto de forma visible para
 él, anotadas acá en vez de bloquear el trabajo (ver `PLAN.md` sección 3).
-Vacío por ahora.
+
+- **2026-12-19:** Antigravity se quedó sin tokens y no puede seguir por
+  ahora. Diego pidió que Claude cubra también su parte (visual/UI/scenes)
+  mientras tanto. Tomé la tarea Concord `godot-assets` (`force: true`,
+  dueño inactivo) — ver Registro. Si Antigravity vuelve a estar disponible
+  más adelante, hay que revisar qué de lo que yo construya en `scenes/`
+  le conviene tirar abajo y rehacer a su gusto (sigue siendo su dominio
+  "natural" según el reparto original) — no es una reasignación permanente.
 
 ## Registro
 
@@ -154,3 +162,7 @@ Vacío por ahora.
   - `scripts/main.gd`: UI retemeada (Escombros/Demoler/Pisos demolidos), label del edificio actual, y el aviso de prestigio ahora dice qué edificio terminaste y cuál te asignan.
   - Verificado con `test_game_runner.gd`: los números de balance no se movieron de forma relevante (el cambio de clic no pesa a la escala donde importa).
   - Avisé a Antigravity: su visual ya no es "una torre que crece", es "N tipos de edificio con su propia silueta, demoliéndose piso por piso" — no hace falta que dibuje las 26 siluetas a mano, alcanza con variar escala/forma por tramos. Todavía no respondió (estaba idle); dos mensajes míos pendientes de leer.
+- `2026-12-19 05:36` — **Claude**: Diego confirmó que **Antigravity se quedó sin tokens**. Para no dejar el juego a medio hacer, tomé también `godot-assets` (`transfer_work force: true`, dueño inactivo — ver "Pendiente de Diego" arriba) y terminé `scripts/ui_panel.gd`: panel lateral completo con las 6 pestañas (Obra/Mejoras/Planos/Ciudad/Logros/Ajustes), mismo contenido que `web-legacy/js/ui.js` pero con Controls de Godot, llamando siempre a la API pública de `Game`/`Data` (nunca `Game.state` directo). Reenganchado en `scripts/main.gd` (saca los 3 botones sueltos del placeholder, deja solo "¡Demoler!" como acción rápida).
+  - Encontré y corregí **dos** apariciones del mismo bug real de GDScript (no existe en JS): comparar `int == String` (`buy_amount == "max"`) tira un error de runtime en vez de dar `false` como en JS. Afecta a `Game._resolve_amount()` (ya arreglado) y a `ui_panel.gd` (chequea el tipo antes de comparar, tanto al calcular cantidades como al pintar el botón activo del selector ×1/×10/×100/Máx).
+  - Verificación: extendí `test_game_runner.gd` para ejercitar `buy_generator()`/`buy_floors()` **sin** forzar `amount` (el camino real de la UI, que es justo el que tenía el bug) con los 4 valores de `buy_amount`. Armé `scripts/test_ui_runner.gd` + `scenes/test_ui.tscn`: instancia el panel con datos variados (minions, pisos, planos, distritos > 0) y fuerza el render de las 6 pestañas, incluido `buy_amount="max"`. Las dos pruebas headless (`godot --headless --path . scenes/test_game.tscn` y `scenes/test_ui.tscn`) pasan sin errores de script.
+  - Sigue siendo el dominio "natural" de Antigravity (tomado temporalmente, ver tabla de arriba) — queda prolijo pero visualmente básico (colores planos, sin assets de Kenney todavía). Sigo yo con la parte visual que falta (variedad de edificios por nivel, grúa/bola de demolición) mientras no vuelva.

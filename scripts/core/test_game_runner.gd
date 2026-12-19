@@ -52,6 +52,28 @@ func _ready() -> void:
 		prev_district_gain = gain
 		total_planos_for_city *= 4.0
 
+	print("\n=== Cantidad de compra ×1/×10/Máx (sin forzar amount) ===")
+	# Camino real de la UI: buy_generator(i)/buy_floors() SIN segundo
+	# argumento, que pasa por _resolve_amount() en vez de un amount forzado.
+	# Acá se coló antes un bug real (int == String tira error en GDScript).
+	Game.state = Game.default_state()
+	Game.state.bricks = 1e6
+	for amount_opt in [1, 10, "max"]:
+		Game.state.buy_amount = amount_opt
+		var before: int = Game.state.gens[0]
+		var ok: bool = Game.buy_generator(0)
+		print("buy_amount=%s -> compró %s (antes %d, ahora %d)" % [amount_opt, ok, before, Game.state.gens[0]])
+		if not ok:
+			problems.append("buy_generator() con buy_amount=%s falló inesperadamente" % amount_opt)
+	Game.state.floors = 0
+	Game.state.bricks = 1e9
+	Game.state.buy_amount = "max"
+	var floors_before: int = Game.state.floors
+	Game.buy_floors()
+	print("buy_floors() con buy_amount=max -> pisos %d -> %d" % [floors_before, Game.state.floors])
+	if Game.state.floors <= floors_before:
+		problems.append("buy_floors() con buy_amount=max no compró nada")
+
 	print("\n=== Guardado/carga ===")
 	Game.state = Game.default_state()
 	Game.state.bricks = 12345.0

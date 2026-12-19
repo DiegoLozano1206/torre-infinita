@@ -265,7 +265,10 @@ func add_bricks(n: float) -> void:
 
 
 func _resolve_amount(max_fn: Callable) -> int:
-	if state.buy_amount == "max":
+	# Comparar int == String tira un error de runtime en GDScript (a
+	# diferencia de JS, donde simplemente da false) — hay que chequear el
+	# tipo antes de comparar contra "max".
+	if typeof(state.buy_amount) == TYPE_STRING and state.buy_amount == "max":
 		return max(1, int(max_fn.call()))
 	return int(state.buy_amount)
 
