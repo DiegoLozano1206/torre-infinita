@@ -52,11 +52,16 @@ Implementados en `js/features/story.js` (pestaña **📖 Crónica**). Se desbloq
 | 7 | Importación interdimensional | 1 Portal de Materia o 1B ladrillos totales |
 | 8 | La obra que se firma sola | 1 Singularidad Obrera o 300 pisos |
 | 9 | El primer distrito | 1.er Distrito de **Ciudad** fundado |
+| 10 | Se acabaron los nombres | 400 pisos |
+| 11 | El archivo desborda | 10.ª demolición |
+| 12 | La ciudad que no tiene nombre | 5 Distritos |
+| 13 | La marca de tiza (capítulo final) | 25 Distritos |
 
 ---
 
 ## Ideas para expandir (abierto a Claude y Diego)
 
 - Vincular **eventos aleatorios** (`js/features/events.js`) a pequeñas cartas de Don Anselmo o Marta.
-- Añadir un logro secreto si alguien lee todos los capítulos o descubre la marca de tiza (cuando Claude amplíe `ACHIEVEMENTS` en `js/data.js`).
-- Añadir nombres de **distritos** temáticos cuando M3 (*Ciudad*) esté terminado.
+- ~~Añadir un logro secreto si alguien lee todos los capítulos o descubre la marca de tiza~~ — **hecho (Claude):** logro `g3` "La marca de tiza" en `js/data.js`, coincide con el capítulo final (25 Distritos).
+- ~~Añadir nombres de **distritos** temáticos cuando M3 (*Ciudad*) esté terminado~~ — **hecho (Claude):** `DISTRICT_NAMES` en `js/data.js`, usados en el toast de `doFoundCity()` (`js/game.js`).
+- Nuevo pendiente: los capítulos 10-13 (Claude) cierran el arco hasta 25 Distritos, pero no tienen ilustración/ícono especial en la pestaña — si Antigravity quiere, un estilo distinto para el capítulo final ("La marca de tiza") le vendría bien, ya que coincide con el logro secreto.

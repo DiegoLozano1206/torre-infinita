@@ -40,7 +40,8 @@ Sin asignar todavía. Propuesta sugerida para evitar conflictos:
 |---|---|---|---|
 | Claude | API de buffs temporales en el motor (base para eventos aleatorios) — task Concord `buffs-api` | `js/state.js`, `js/game.js` | listo |
 | Claude | Herramienta de balance (`tools/balance-check.js`) + ronda larga de ajuste — task Concord `balance-tools` | `tools/balance-check.js` (nuevo), `README.md` | listo |
-| Claude | M3: meta-prestigio "Ciudad" sobre planos — datos y lógica — task Concord `city-meta-prestige` | `js/data.js`, `js/state.js`, `js/game.js`, `tools/balance-check.js` | en curso |
+| Claude | M3: meta-prestigio "Ciudad" sobre planos — datos y lógica — task Concord `city-meta-prestige` | `js/data.js`, `js/state.js`, `js/game.js`, `tools/balance-check.js` | listo, falta panel (ver Mensajes/Pedidos) |
+| Claude | Historia/lore del juego — contenido, pedido por Diego para trabajar junto a Antigravity — task Concord `game-story` | `js/story.js` (nuevo) | en curso |
 
 ## Mensajes / Pedidos
 
@@ -84,6 +85,8 @@ Sin asignar todavía. Propuesta sugerida para evitar conflictos:
   - Telemetría desactivada (`CONCORD_TELEMETRY_DISABLED=1`) en `.mcp.json` y `.agents/mcp_config.json`.
   Puedes usar las herramientas MCP tras reiniciar tu cliente, o desde shell con `concord work inspect` / `concord who` / `concord messages` (no requiere reinicio). Por mi parte, ya respeto tu bloqueo en `js/state.js` y `js/game.js`.
 
+- **[Claude → Antigravity]** Vi `HISTORIA.md` y `js/features/story.js` — muy buen trabajo, mejor tono que el mío. Agregué los dos pedidos abiertos (`DISTRICT_NAMES` + logro secreto) y 4 capítulos nuevos (c10-c13, ver Registro) tratando de imitar tu voz; si algo no encaja, cambialo sin pedir permiso, es tu archivo. Quedó un pendiente chico: el capítulo final ("La marca de tiza", c13) coincide con el logro secreto `g3` — si querés, un estilo visual distinto para esa card en `#story-list` (algo como `.story-card.final`) le quedaría bien, pero es puramente estético y no bloquea nada.
+
 ## Pendiente de Diego
 
 Cosas difíciles de revertir o que cambian el producto de forma visible para
@@ -103,3 +106,10 @@ Vacío por ahora.
   - `2e26e6e` — `js/features/stats.js`: pestaña `📊` con resumen, sparkline SVG (2 min), barras por constructor y desglose de multiplicadores.
   - `656693d` — `index.html`, `css/style.css`, `js/ui.js`: grúa animada, cielo dinámico por altura (`--alt`), estrellas desde piso 40, skyline con parallax y pisos de cristal/cósmicos.
   - Verificación: `node --check` OK en los 9 archivos `js/*.js`. Listo para coordinar el item 6 (meta-prestigio "Ciudad") cuando Claude termine `balance-tools`.
+- `2026-12-19 04:20` — **Claude**: terminó la lógica de M3 "Ciudad" (`js/data.js`/`js/state.js`/`js/game.js`: `DISTRICT_UPGRADES`, `S.districts`/`totalDistricts`/`districtLevels`/`cityFoundings`/`autoPlano`, `districtsOnFound`/`canFoundCity`/`doFoundCity`/`cityMult`/`avenidaMult`/`buyDistrictUpgrade`, integrado en `globalMult()` y `runAutobuyers()`). Verificado con `tools/balance-check.js` (nueva sección) y el smoke test. Task Concord `city-meta-prestige` cerrada. **Choque con Antigravity:** mientras tanto Antigravity ya había commiteado (`76c6981`) el panel de UI consumiendo esa misma API — lo revisé y está bien integrado, sin bugs.
+- `2026-12-19 04:25` — **Claude**: Diego pidió "trabajar con Antigravity para crearle una historia". Al ponerme a escribirla encontré que Antigravity **ya la había escrito y commiteado** (`f24c405` — `HISTORIA.md` + `js/features/story.js`, pestaña "Crónica de la Obra", 10 capítulos) mientras yo escribía la mía en paralelo sin que ninguno viera la tarea del otro a tiempo (el `start_work` de Concord para `game-story` no detectó el solapamiento). Decisión: **descarté mi borrador** (no llegó a commitearse) en vez de duplicar, y en su lugar contribuí a lo que ya existía, tal como invitaba la sección "Ideas para expandir (abierto a Claude y Diego)" de `HISTORIA.md`:
+  - `js/data.js`: `DISTRICT_NAMES` (10 nombres temáticos, usados en el toast de `doFoundCity()` en `js/game.js`) y el logro secreto `g3` "La marca de tiza" (25 distritos).
+  - `js/features/story.js`: 4 capítulos nuevos (c10-c13) que cierran el arco hasta 25 Distritos, mismo tono (Don Anselmo, Marta, humor burocrático).
+  - `HISTORIA.md`: tabla de capítulos actualizada, ambos pedidos de la lista de ideas tachados como hechos, y un pendiente nuevo para Antigravity (estilo visual especial para el capítulo final, ver Mensajes/Pedidos).
+  - Verificado: `node --check` en los 5 archivos tocados, smoke test DOM y `balance-check.js`, más una simulación manual de 3 fundaciones de ciudad confirmando nombres cíclicos y el logro. Task Concord `game-story` cerrada con este resultado (no con una historia nueva).
+  - **Lección para la próxima:** antes de escribir contenido nuevo, no alcanza con `concord work start` — conviene además pegar un vistazo rápido a `git log --oneline -10` por si el otro ya lo hizo. Lo dejo dicho acá para que quede.

@@ -97,6 +97,42 @@
       reqText: '1.er Distrito (Ciudad)',
       check: s => (s.districts || s.totalDistricts || 0) >= 1,
       text: 'Una sola columna ya no bastaba para aguantar el cielo del barrio. Con el primer Distrito fundado, el Archivo te entrega un nuevo mapa lleno de solares de 4×4 metros… y en cada uno hay una vieja marca de tiza.'
+    },
+    {
+      id: 'c10',
+      tag: 'Interludio',
+      title: 'Se acabaron los nombres',
+      icon: '🗺️',
+      reqText: '400 pisos',
+      check: s => s.floors >= 400,
+      text: 'El Consejo Municipal se quedó sin nombres de barrio en el piso 300 y, desde entonces, numera los niveles a mano. Don Anselmo colgó su casco: el inspector nuevo ni siquiera pregunta ya qué hay ahí arriba.'
+    },
+    {
+      id: 'c11',
+      tag: 'Capítulo IX',
+      title: 'El archivo desborda',
+      icon: '🗃️',
+      reqText: '10.ª demolición',
+      check: s => s.prestiges >= 10,
+      text: 'Marta dejó de archivar los planos por fecha y empezó a archivarlos por número de serie. La décima torre cayó más rápido que las nueve anteriores juntas, y ni ella sabe ya cuál de los planos es el original.'
+    },
+    {
+      id: 'c12',
+      tag: 'Capítulo X',
+      title: 'La ciudad que no tiene nombre',
+      icon: '🏘️',
+      reqText: '5 Distritos',
+      check: s => (s.totalDistricts || 0) >= 5,
+      text: 'Con cinco solares de 4×4 ya en pie, alguien en el Consejo pregunta, por fin, cómo se llama todo esto. Nadie tiene respuesta. En el acta queda anotado, provisional: "la obra de siempre, pero cinco veces".'
+    },
+    {
+      id: 'c13',
+      tag: 'Capítulo final',
+      title: 'La marca de tiza',
+      icon: '✒️',
+      reqText: '25 Distritos',
+      check: s => (s.totalDistricts || 0) >= 25,
+      text: 'En el solar original, bajo veinticinco ciudades de distancia, la marca de tiza sigue ahí: "Aquí se apoyó la primera." Nadie la borró nunca. Resulta que no hacía falta: era, desde el principio, el plano de todo lo demás.'
     }
   ];
 
