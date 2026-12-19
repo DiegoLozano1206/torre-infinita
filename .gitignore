@@ -1,0 +1,12 @@
+# Configuración local de herramientas (específica de cada máquina/sesión)
+.claude/
+.antigravity/
+.vscode/
+.idea/
+
+# Dependencias y artefactos de pruebas (no viven en el repo del juego)
+node_modules/
+
+# Archivos del sistema operativo
+Thumbs.db
+.DS_Store

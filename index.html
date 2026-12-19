@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Torre Infinita</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header id="topbar">
+  <div class="brand">
+    <span class="brand-icon">🏗️</span>
+    <div>
+      <h1>Torre Infinita</h1>
+      <p id="tower-title">Obra sin empezar</p>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <span class="stat-label">Ladrillos</span>
+      <span class="stat-value" id="stat-bricks">0</span>
+      <span class="stat-sub" id="stat-bps">0 /s</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Pisos</span>
+      <span class="stat-value" id="stat-floors">0</span>
+      <span class="stat-sub" id="stat-floor-mult">×1</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Planos</span>
+      <span class="stat-value" id="stat-planos">0</span>
+      <span class="stat-sub" id="stat-plano-mult">×1</span>
+    </div>
+    <div class="stat">
+      <span class="stat-label">Multiplicador</span>
+      <span class="stat-value" id="stat-global">×1</span>
+      <span class="stat-sub" id="stat-ach">0 logros</span>
+    </div>
+  </div>
+</header>
+
+<main id="layout">
+
+  <!-- ====================== TORRE ====================== -->
+  <section id="tower-panel" class="panel">
+    <div id="sky">
+      <div class="cloud c1"></div>
+      <div class="cloud c2"></div>
+      <div class="cloud c3"></div>
+      <div id="tower-scroll">
+        <div id="tower-stack">
+          <div id="tower-top"></div>
+          <div id="floors"></div>
+          <div id="tower-note" class="base-note" hidden></div>
+          <div id="ground"></div>
+        </div>
+      </div>
+      <div id="height-badge"><span id="height-value">0</span> m</div>
+    </div>
+
+    <div id="click-area">
+      <button id="click-btn">
+        <span class="click-icon">🧱</span>
+        <span class="click-text">¡Poner ladrillos!</span>
+        <span class="click-gain" id="click-gain">+1</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ====================== PANEL DERECHO ====================== -->
+  <section id="side-panel" class="panel">
+    <nav id="tabs">
+      <button class="tab active" data-tab="constructores">Obra</button>
+      <button class="tab" data-tab="pisos">Pisos</button>
+      <button class="tab" data-tab="mejoras">Mejoras <span class="badge" id="badge-upgrades"></span></button>
+      <button class="tab" data-tab="planos">Planos</button>
+      <button class="tab" data-tab="logros">Logros</button>
+      <button class="tab" data-tab="ajustes">⚙</button>
+    </nav>
+
+    <div id="tab-content">
+
+      <!-- Constructores -->
+      <div class="tab-pane active" id="pane-constructores">
+        <div class="buy-amount-row">
+          <span>Comprar:</span>
+          <div class="seg" id="buy-amount">
+            <button data-amount="1" class="active">×1</button>
+            <button data-amount="10">×10</button>
+            <button data-amount="100">×100</button>
+            <button data-amount="max">Máx</button>
+          </div>
+        </div>
+        <div id="gen-list" class="list"></div>
+      </div>
+
+      <!-- Pisos -->
+      <div class="tab-pane" id="pane-pisos">
+        <div class="card hero-card">
+          <h3>Construir pisos</h3>
+          <p class="muted">Cada piso multiplica toda tu producción. Cada 10 pisos desbloqueas un hito permanente (×1.25 cada uno).</p>
+          <div class="kv"><span>Pisos construidos</span><b id="floor-count">0</b></div>
+          <div class="kv"><span>Bonus por altura</span><b id="floor-bonus">×1.00</b></div>
+          <div class="kv"><span>Bonus por hitos</span><b id="milestone-bonus">×1.00</b></div>
+          <div class="kv"><span>Siguiente hito</span><b id="next-milestone">Piso 10</b></div>
+          <button class="big-btn" id="buy-floor-btn">
+            <span>Construir <b id="floor-buy-amount">1</b> piso</span>
+            <small id="floor-cost">100 ladrillos</small>
+          </button>
+        </div>
+        <h4 class="section-title">Hitos</h4>
+        <div id="milestone-list" class="list"></div>
+      </div>
+
+      <!-- Mejoras -->
+      <div class="tab-pane" id="pane-mejoras">
+        <p class="muted pane-intro">Mejoras permanentes dentro de esta obra. Se pierden al demoler.</p>
+        <div id="upgrade-list" class="list"></div>
+      </div>
+
+      <!-- Planos -->
+      <div class="tab-pane" id="pane-planos">
+        <div class="card hero-card prestige-card">
+          <h3>Demoler la torre</h3>
+          <p class="muted">Tiras todo abajo y vendes los escombros. Los planos dependen de los <b>ladrillos producidos en esta obra</b>, y necesitas al menos 25 pisos para demoler. Pierdes ladrillos, constructores, pisos y mejoras; conservas planos, taller y logros.</p>
+          <div class="kv"><span>Planos al demoler</span><b id="prestige-gain">0</b></div>
+          <div class="kv"><span>Ladrillos de esta obra</span><b id="prestige-bricks">0</b></div>
+          <div class="kv"><span>Planos totales ganados</span><b id="prestige-total">0</b></div>
+          <div class="kv"><span>Bonus actual</span><b id="prestige-bonus">×1.00</b></div>
+          <div class="kv"><span>Demoliciones</span><b id="prestige-count">0</b></div>
+          <button class="big-btn danger" id="prestige-btn">
+            <span>💥 Demoler</span>
+            <small id="prestige-req">Necesitas 25 pisos</small>
+          </button>
+        </div>
+        <h4 class="section-title">Taller de planos</h4>
+        <div id="plano-list" class="list"></div>
+      </div>
+
+      <!-- Logros -->
+      <div class="tab-pane" id="pane-logros">
+        <p class="muted pane-intro">Cada logro otorga <b>+2%</b> de producción global. <span id="ach-progress"></span></p>
+        <div id="achievement-list" class="ach-grid"></div>
+      </div>
+
+      <!-- Ajustes -->
+      <div class="tab-pane" id="pane-ajustes">
+        <div class="card">
+          <h3>Partida</h3>
+          <div class="kv"><span>Tiempo jugado</span><b id="stat-playtime">0s</b></div>
+          <div class="kv"><span>Ladrillos totales</span><b id="stat-total-bricks">0</b></div>
+          <div class="kv"><span>Clics manuales</span><b id="stat-clicks">0</b></div>
+          <div class="kv"><span>Último guardado</span><b id="stat-lastsave">—</b></div>
+          <div class="btn-row">
+            <button class="mini-btn" id="save-btn">Guardar</button>
+            <button class="mini-btn" id="export-btn">Exportar</button>
+            <button class="mini-btn" id="import-btn">Importar</button>
+            <button class="mini-btn danger" id="wipe-btn">Borrar partida</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Automatización</h3>
+          <p class="muted">Se desbloquea en el taller de planos.</p>
+          <label class="toggle"><input type="checkbox" id="auto-gen"> <span>Capataz automático (constructores)</span></label>
+          <label class="toggle"><input type="checkbox" id="auto-floor"> <span>Arquitecto automático (pisos)</span></label>
+        </div>
+      </div>
+
+    </div>
+  </section>
+</main>
+
+<!-- Modales -->
+<div id="modal-backdrop" hidden>
+  <div id="modal">
+    <h2 id="modal-title">Título</h2>
+    <div id="modal-body"></div>
+    <textarea id="modal-input" hidden spellcheck="false"></textarea>
+    <div id="modal-actions"></div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script src="js/format.js"></script>
+<script src="js/data.js"></script>
+<script src="js/state.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
