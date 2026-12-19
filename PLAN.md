@@ -47,6 +47,17 @@ No hay fecha límite — el criterio de parada está en la sección 4.
     primer borrador) — ver `scripts/main.gd`/`scripts/player.gd`, ya
     actualizados. Mirar alrededor: botón derecho + arrastrar (sin
     capturar el mouse, para no pelearse con el panel lateral).
+  - **Mapa de ciudad + bloqueo por herramienta (2026-12-19, pedido de
+    Diego):** se ven varios edificios a la vez (los de atrás ya
+    demolidos, los de adelante en cola), y cada uno pide un nivel de
+    herramienta mínimo para responder a los golpes — ver
+    `BUILDING_BANDS.tool_tier` y `_setup_city_map`/`_rebuild_city_map`
+    en `main.gd`. Decisión tomada con el usuario: **mapa por turnos**
+    (no libre) — solo el edificio activo reacciona, los demás son
+    vista previa/memoria; el freno real contra "ir directo al último
+    edificio" es la combinación de orden secuencial + herramienta
+    mínima, sin tener que rehacer el modelo de progreso por edificio
+    independiente (que sería mucho más trabajo y riesgo de balance).
   - **Ciclo de recolección física (2026-12-19, pedido de Diego, estilo
     Moon Sweepers):** golpear ya NO deposita escombros directo. Suelta
     un pedazo físico de verdad (`RigidBody3D`, cae y rebota con

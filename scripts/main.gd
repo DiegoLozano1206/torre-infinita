@@ -57,13 +57,18 @@ const MAX_DRAWN_FLOORS: int = 120
 ## de índices [prestiges] que cubre, ancho de piso, multiplicador de alto de
 ## piso (los edificios "más lujosos" tienen pisos más altos), y rango de tono
 ## HSV + saturación/brillo/emisión para la paleta de esa familia.
+## `tool_tier`: nivel mínimo de TOOL_TIERS (más abajo) que hace falta para que
+## golpear este edificio sirva de algo — pedido de Diego para que el mapa
+## (varios edificios visibles a la vez, ver _setup_city_map) no se pueda
+## "saltear" yendo directo al más difícil: aunque te toque en la cola, si no
+## tenés la herramienta todavía los golpes no hacen nada (ver _demolish_swing).
 const BUILDING_BANDS: Array[Dictionary] = [
-	{"upto": 2,  "footprint": 2.6, "height_mult": 0.85, "hue": [0.07, 0.11], "sat": 0.42, "val": 0.90, "glow": 0.15}, # casas
-	{"upto": 7,  "footprint": 3.4, "height_mult": 1.00, "hue": [0.55, 0.62], "sat": 0.22, "val": 0.80, "glow": 0.18}, # comercial/industrial
-	{"upto": 13, "footprint": 2.7, "height_mult": 1.15, "hue": [0.50, 0.56], "sat": 0.35, "val": 0.86, "glow": 0.28}, # oficinas/rascacielos
-	{"upto": 19, "footprint": 2.2, "height_mult": 1.25, "hue": [0.76, 0.86], "sat": 0.50, "val": 0.86, "glow": 0.40}, # sci-fi
-	{"upto": 25, "footprint": 1.9, "height_mult": 1.35, "hue": [0.11, 0.15], "sat": 0.60, "val": 0.95, "glow": 0.55}, # cósmico
-	{"upto": -1, "footprint": 1.7, "height_mult": 1.45, "hue": [0.0, 1.0],   "sat": 0.55, "val": 1.00, "glow": 0.75}, # La Torre Infinita (en bucle)
+	{"upto": 2,  "footprint": 2.6, "height_mult": 0.85, "hue": [0.07, 0.11], "sat": 0.42, "val": 0.90, "glow": 0.15, "tool_tier": 0}, # casas
+	{"upto": 7,  "footprint": 3.4, "height_mult": 1.00, "hue": [0.55, 0.62], "sat": 0.22, "val": 0.80, "glow": 0.18, "tool_tier": 1}, # comercial/industrial
+	{"upto": 13, "footprint": 2.7, "height_mult": 1.15, "hue": [0.50, 0.56], "sat": 0.35, "val": 0.86, "glow": 0.28, "tool_tier": 2}, # oficinas/rascacielos
+	{"upto": 19, "footprint": 2.2, "height_mult": 1.25, "hue": [0.76, 0.86], "sat": 0.50, "val": 0.86, "glow": 0.40, "tool_tier": 2}, # sci-fi
+	{"upto": 25, "footprint": 1.9, "height_mult": 1.35, "hue": [0.11, 0.15], "sat": 0.60, "val": 0.95, "glow": 0.55, "tool_tier": 3}, # cósmico
+	{"upto": -1, "footprint": 1.7, "height_mult": 1.45, "hue": [0.0, 1.0],   "sat": 0.55, "val": 1.00, "glow": 0.75, "tool_tier": 3}, # La Torre Infinita (en bucle)
 ]
 
 var tower_root: Node3D
@@ -103,12 +108,26 @@ var carried_amount: float = 0.0
 var machine_root: Node3D
 var machine_slot_mat: StandardMaterial3D
 
+## Mapa de ciudad (pedido de Diego): se ven varios edificios a la vez, los
+## de atrás ya demolidos (escombros) y los de adelante en cola (siluetas
+## bloqueadas con cartel) — ver _setup_city_map/_rebuild_city_map. El activo
+## (offset 0) sigue siendo tower_root/_rebuild_tower, sin cambios ahí.
+const CITY_LOT_SPACING: float = 10.0
+const CITY_LOTS_BEHIND: int = 2
+const CITY_LOTS_AHEAD: int = 5
+
+var city_map_root: Node3D
+var drawn_map_prestiges: int = -1
+
 var ui_building: Label
 var ui_bricks: Label
 var ui_bps: Label
 var ui_floors: Label
 var ui_mult: Label
 var ui_carried: Label
+var ui_locked_hint: Label
+var locked_hint_t: float = -1.0
+const LOCKED_HINT_DURATION: float = 2.2
 
 
 func _ready() -> void:
@@ -127,6 +146,7 @@ func _ready() -> void:
 	_setup_player()
 	_setup_demolition_rig()
 	_setup_machine()
+	_setup_city_map()
 	_setup_ui()
 
 	Game.achievement_unlocked.connect(_on_achievement_unlocked)
@@ -135,6 +155,8 @@ func _ready() -> void:
 	Game.city_founded.connect(_on_city_founded)
 
 	_rebuild_tower()
+	_rebuild_city_map()
+	drawn_map_prestiges = Game.state.prestiges
 	set_process(true)
 
 
@@ -142,11 +164,15 @@ func _process(delta: float) -> void:
 	Game.tick(delta)
 	if Game.state.floors != drawn_floor_count:
 		_rebuild_tower()
+	if Game.state.prestiges != drawn_map_prestiges:
+		_rebuild_city_map()
+		drawn_map_prestiges = Game.state.prestiges
 	_update_demolition_rig()
 	_update_tool_swing(delta)
 	_update_tool_tier()
 	_update_debris_pickup()
 	_update_machine_deposit()
+	_update_locked_hint(delta)
 	_refresh_ui()
 
 
@@ -158,11 +184,37 @@ func _unhandled_input(event: InputEvent) -> void:
 		_demolish_swing()
 
 
+## El golpe YA NO conecta si el edificio actual pide más herramienta de la
+## que tenés (ver BUILDING_BANDS.tool_tier) — es el freno real que pidió
+## Diego para que el mapa (_setup_city_map) no se pueda saltear yendo
+## directo al edificio más difícil: aunque te toque en la cola, sin la
+## herramienta correcta los golpes no hacen nada.
 func _demolish_swing() -> void:
+	var required: int = BUILDING_BANDS[_band_for(Game.state.prestiges)].tool_tier
+	if tool_tier < required:
+		_show_locked_hint(TOOL_TIERS[required].name)
+		Audio.play_denied()
+		return
+
 	var gain: float = Game.register_hit()
 	swing_t = 0.0
 	_spawn_debris(gain)
 	Audio.play_click()
+
+
+func _show_locked_hint(tool_name: String) -> void:
+	ui_locked_hint.text = "🔒 Necesitás: %s" % tool_name
+	ui_locked_hint.visible = true
+	locked_hint_t = 0.0
+
+
+func _update_locked_hint(delta: float) -> void:
+	if locked_hint_t < 0.0:
+		return
+	locked_hint_t += delta
+	if locked_hint_t >= LOCKED_HINT_DURATION:
+		locked_hint_t = -1.0
+		ui_locked_hint.visible = false
 
 
 ## ---------- Recolección física: golpear suelta escombros, no dinero ----------
@@ -462,10 +514,10 @@ func _setup_tool_viewmodel(camera: Camera3D) -> void:
 ## que desbloquear una herramienta nueva se note también en primera persona
 ## y no solo en el número de daño.
 const TOOL_TIERS: Array[Dictionary] = [
-	{"upgrade": "",         "scale": 1.0, "color": Color(0.55, 0.56, 0.6)},   # maza básica
-	{"upgrade": "g_guantes", "scale": 1.15, "color": Color(0.55, 0.56, 0.6)}, # Maza improvisada ×2
-	{"upgrade": "g_maza",    "scale": 1.4, "color": Color(0.75, 0.55, 0.25)}, # Pico 2×2
-	{"upgrade": "g_exo",     "scale": 1.7, "color": Color(0.55, 0.85, 0.9)},  # Demoledor cuántico 3×3
+	{"upgrade": "",          "name": "Mazo de obra",                        "scale": 1.0, "color": Color(0.55, 0.56, 0.6)},
+	{"upgrade": "g_guantes", "name": "Maza improvisada",                    "scale": 1.15, "color": Color(0.55, 0.56, 0.6)},
+	{"upgrade": "g_maza",    "name": "Pico de Doble Cabeza (área 2×2)",     "scale": 1.4, "color": Color(0.75, 0.55, 0.25)},
+	{"upgrade": "g_exo",     "name": "Demoledor Cuántico (área 3×3)",       "scale": 1.7, "color": Color(0.55, 0.85, 0.9)},
 ]
 
 
@@ -557,6 +609,108 @@ func _band_for(prestiges: int) -> int:
 	return BUILDING_BANDS.size() - 1
 
 
+## ---------- Mapa de ciudad (edificios demolidos y en cola) ----------
+
+func _setup_city_map() -> void:
+	city_map_root = Node3D.new()
+	city_map_root.name = "CityMap"
+	add_child(city_map_root)
+
+
+## Reconstruye la ventana de lotes alrededor del edificio activo (offset 0,
+## que dibuja tower_root/_rebuild_tower — acá no se toca). Se llama cuando
+## cambia Game.state.prestiges, igual que _rebuild_tower con los pisos.
+func _rebuild_city_map() -> void:
+	for c in city_map_root.get_children():
+		c.queue_free()
+
+	for offset in range(-CITY_LOTS_BEHIND, CITY_LOTS_AHEAD + 1):
+		if offset == 0:
+			continue
+		var idx: int = Game.state.prestiges + offset
+		if idx < 0:
+			continue
+		var x: float = offset * CITY_LOT_SPACING
+		if offset < 0:
+			_build_rubble_lot(x, idx)
+		else:
+			_build_locked_lot(x, idx)
+
+
+## Lote ya demolido (offset negativo): un montón de cascotes estáticos y un
+## cartel con el nombre, nada interactivo — es memoria visual, no progreso.
+func _build_rubble_lot(x: float, idx: int) -> void:
+	var lot := Node3D.new()
+	lot.position = Vector3(x, 0.0, 0.0)
+	city_map_root.add_child(lot)
+
+	for i in range(5):
+		var mi := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		var s: float = randf_range(0.3, 0.8)
+		box.size = Vector3(s, s * randf_range(0.4, 0.8), s)
+		mi.mesh = box
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.45, 0.4, 0.35)
+		mi.set_surface_override_material(0, mat)
+		mi.position = Vector3(randf_range(-1.3, 1.3), box.size.y * 0.5, randf_range(-1.3, 1.3))
+		mi.rotation_degrees = Vector3(0.0, randf_range(0.0, 360.0), 0.0)
+		lot.add_child(mi)
+
+	var info: Dictionary = Data.building_info(idx)
+	var label := Label3D.new()
+	label.text = "✅ %s" % info.name
+	label.position = Vector3(0.0, 2.0, 0.0)
+	label.modulate = Color(0.75, 0.9, 0.75)
+	label.font_size = 48
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lot.add_child(label)
+
+
+## Lote todavía no asignado (offset positivo): silueta translúcida del
+## edificio que te toca más adelante, con un cartel que avisa qué herramienta
+## va a pedir — es el "freno visible" que pidió Diego: se ve, tienta a ir
+## directo ahí, pero ni siquiera está activo todavía y además, cuando le
+## toque el turno, sin la herramienta correcta tampoco va a responder a los
+## golpes (ver BUILDING_BANDS.tool_tier y _demolish_swing).
+func _build_locked_lot(x: float, idx: int) -> void:
+	var lot := Node3D.new()
+	lot.position = Vector3(x, 0.0, 0.0)
+	city_map_root.add_child(lot)
+
+	var band: Dictionary = BUILDING_BANDS[_band_for(idx)]
+	var floor_h: float = FLOOR_HEIGHT * band.height_mult
+	const PREVIEW_FLOORS: int = 9
+
+	for i in range(PREVIEW_FLOORS):
+		var mi := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		var shrink: float = max(band.footprint * 0.5, band.footprint - i * 0.03)
+		box.size = Vector3(shrink, floor_h, shrink)
+		mi.mesh = box
+
+		var mat := StandardMaterial3D.new()
+		var hue: float = lerp(band.hue[0], band.hue[1], fmod(i * 0.07, 1.0))
+		var c: Color = Color.from_hsv(hue, band.sat * 0.25, band.val * 0.55)
+		c.a = 0.55
+		mat.albedo_color = c
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mi.set_surface_override_material(0, mat)
+		mi.position = Vector3(0.0, i * floor_h + floor_h * 0.5, 0.0)
+		lot.add_child(mi)
+
+	var info: Dictionary = Data.building_info(idx)
+	var required: int = band.tool_tier
+	var req_text: String = "" if required == 0 else "\nnecesita: %s" % TOOL_TIERS[required].name
+	var label := Label3D.new()
+	label.text = "🔒 %s%s" % [info.name, req_text]
+	label.position = Vector3(0.0, PREVIEW_FLOORS * floor_h + 1.0, 0.0)
+	label.modulate = Color(0.85, 0.85, 0.85)
+	label.font_size = 42
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lot.add_child(label)
+
+
 ## ---------- Torre (recrea los bloques visibles cuando cambia el conteo) ----------
 
 func _rebuild_tower() -> void:
@@ -623,6 +777,21 @@ func _setup_ui() -> void:
 	ui_floors = _make_label(top, "Pisos demolidos: 0")
 	ui_mult = _make_label(top, "×1")
 	ui_carried = _make_label(top, "🪣 Cargando: 0 / 0")
+
+	# Aviso de "te falta herramienta" — centrado, no en la columna de arriba
+	# a la izquierda, porque es una respuesta inmediata al golpe, no un stat.
+	ui_locked_hint = Label.new()
+	ui_locked_hint.text = ""
+	ui_locked_hint.visible = false
+	ui_locked_hint.add_theme_font_size_override("font_size", 22)
+	ui_locked_hint.add_theme_color_override("font_color", Color(1.0, 0.45, 0.4))
+	ui_locked_hint.add_theme_color_override("font_outline_color", Color.BLACK)
+	ui_locked_hint.add_theme_constant_override("outline_size", 5)
+	ui_locked_hint.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	ui_locked_hint.position = Vector2(-220, 90)
+	ui_locked_hint.custom_minimum_size = Vector2(440, 0)
+	ui_locked_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	root.add_child(ui_locked_hint)
 
 	# El botón de golpear es la única acción rápida que queda acá abajo —
 	# comprar minions/pisos/mejoras ahora vive en el panel lateral derecho

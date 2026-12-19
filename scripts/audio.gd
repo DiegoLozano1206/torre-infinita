@@ -125,6 +125,14 @@ func play_click() -> void:
 	_tone(190.0 * jitter, {"to_freq": 95.0 * jitter, "dur": 0.065, "type": "triangle", "gain": 0.18})
 
 
+## Golpe que no conecta porque el edificio pide más herramienta de la que
+## tenés (ver BUILDING_BANDS.tool_tier en main.gd) — un "clonc" sordo, bien
+## distinto del golpe que sí funciona, para que quede claro que no es un
+## tema de suerte sino de equipo.
+func play_denied() -> void:
+	_tone(110.0, {"to_freq": 60.0, "dur": 0.1, "type": "sawtooth", "gain": 0.12})
+
+
 func play_buy() -> void:
 	_tone(523.25, {"dur": 0.09, "type": "sine", "gain": 0.18})
 	_tone(659.25, {"dur": 0.12, "delay": 0.045, "type": "sine", "gain": 0.16})
