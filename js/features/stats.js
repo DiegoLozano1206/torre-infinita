@@ -88,7 +88,9 @@
       ['Cimientos (taller)', cimientosMult()],
       ['Logros', achMult()],
       ['Mejoras globales', upgradeGlobalMult()],
-      ['Buffs temporales', typeof buffMult === 'function' ? buffMult() : 1]
+      ['Buffs temporales', typeof buffMult === 'function' ? buffMult() : 1],
+      ['Ciudad (distritos)', typeof cityMult === 'function' ? cityMult() : 1],
+      ['Avenidas (taller)', typeof avenidaMult === 'function' ? avenidaMult() : 1]
     ];
 
     el.innerHTML = rows.map(([label, val]) => `

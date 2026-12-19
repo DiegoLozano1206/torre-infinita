@@ -90,6 +90,7 @@
       <button class="tab" role="tab" data-tab="pisos">Pisos</button>
       <button class="tab" role="tab" data-tab="mejoras">Mejoras <span class="badge" id="badge-upgrades"></span></button>
       <button class="tab" role="tab" data-tab="planos">Planos</button>
+      <button class="tab" role="tab" data-tab="ciudad">Ciudad <span class="badge city-badge" id="badge-ciudad"></span></button>
       <button class="tab" role="tab" data-tab="logros">Logros</button>
       <button class="tab" role="tab" data-tab="stats" title="Estadísticas" aria-label="Estadísticas">📊</button>
       <button class="tab" role="tab" data-tab="story" title="Crónica de la Obra" aria-label="Crónica de la Obra">📖 <span class="badge" id="badge-story"></span></button>
@@ -155,6 +156,27 @@
         <div id="plano-list" class="list"></div>
       </div>
 
+      <!-- Ciudad (meta-prestigio) -->
+      <div class="tab-pane" id="pane-ciudad">
+        <div class="card hero-card city-card">
+          <h3>Fundar un distrito</h3>
+          <p class="muted">Una capa por encima de los planos. Cuando acumulas suficientes <b>planos totales</b>, puedes abrir otro solar de 4×4 y reiniciar la torre y los planos a cambio de <b>distritos</b> permanentes (×1.5 cada uno, compuesto).</p>
+          <div class="kv"><span>Distritos al fundar</span><b id="city-gain">0</b></div>
+          <div class="kv"><span>Planos totales (meta)</span><b id="city-planos">0 / 500</b></div>
+          <div class="city-progress"><div id="city-progress-fill"></div></div>
+          <div class="kv"><span>Distritos disponibles</span><b id="city-districts">0</b></div>
+          <div class="kv"><span>Distritos totales</span><b id="city-total">0</b></div>
+          <div class="kv"><span>Bonus de Ciudad</span><b id="city-mult">×1.00</b></div>
+          <div class="kv"><span>Fundaciones</span><b id="city-count">0</b></div>
+          <button class="big-btn city-btn" id="city-found-btn">
+            <span>🏙️ Fundar distrito</span>
+            <small id="city-req">Necesitas 500 planos totales</small>
+          </button>
+        </div>
+        <h4 class="section-title">Taller municipal</h4>
+        <div id="district-list" class="list"></div>
+      </div>
+
       <!-- Logros -->
       <div class="tab-pane" id="pane-logros">
         <p class="muted pane-intro">Cada logro otorga <b>+2%</b> de producción global. <span id="ach-progress"></span></p>
@@ -207,6 +229,7 @@
           <p class="muted">Se desbloquea en el taller de planos.</p>
           <label class="toggle"><input type="checkbox" id="auto-gen"> <span>Capataz automático (constructores)</span></label>
           <label class="toggle"><input type="checkbox" id="auto-floor"> <span>Arquitecto automático (pisos)</span></label>
+          <label class="toggle"><input type="checkbox" id="auto-plano"> <span>Consejo automático (planos)</span></label>
         </div>
         <div class="card">
           <h3>Preferencias</h3>
@@ -243,5 +266,6 @@
 <script src="js/features/audio.js"></script>
 <script src="js/features/stats.js"></script>
 <script src="js/features/story.js"></script>
+<script src="js/features/ciudad.js"></script>
 </body>
 </html>

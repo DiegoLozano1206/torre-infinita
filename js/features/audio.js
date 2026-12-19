@@ -22,6 +22,7 @@
     floors: -1,
     achs: -1,
     prestiges: -1,
+    cities: -1,
     gens: -1,
     upgrades: -1,
     planos: -1
@@ -192,6 +193,7 @@
       floors: S.floors || 0,
       achs: typeof achCount === 'function' ? achCount() : Object.keys(S.achievements || {}).length,
       prestiges: S.prestiges || 0,
+      cities: S.cityFoundings || 0,
       gens: Array.isArray(S.gens) ? S.gens.reduce((a, b) => a + b, 0) : 0,
       upgrades: Object.keys(S.upgrades || {}).length,
       planos: Object.values(S.planoLevels || {}).reduce((a, b) => a + b, 0)
@@ -205,7 +207,12 @@
       Object.assign(last, cur);
       return;
     }
-    if (cur.prestiges > last.prestiges) {
+    if (cur.cities > last.cities) {
+      playPrestige();
+      [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => {
+        tone(f, { dur: 0.4, delay: 0.28 + i * 0.08, type: 'triangle', gain: 0.16 });
+      });
+    } else if (cur.prestiges > last.prestiges) {
       playPrestige();
     } else if (cur.achs > last.achs) {
       playAchievement();

@@ -875,6 +875,35 @@ h1, h2, h3, h4 { margin: 0; font-weight: 650; }
 }
 .mult-total b { color: var(--gold) !important; font-size: 14px; }
 
+/* ===================== CIUDAD (META-PRESTIGIO) ===================== */
+
+.city-card { border-color: rgba(168,127,224,.4); }
+.city-btn {
+  background: linear-gradient(180deg, #bfa0f0, var(--violet));
+  border-bottom-color: #6b4aa3;
+  color: #170e26;
+}
+.badge.city-badge { background: var(--violet); color: #170e26; }
+.tag.city {
+  background: rgba(168,127,224,.18);
+  color: #d6c0ff;
+  border-color: rgba(168,127,224,.42);
+}
+.city-progress {
+  height: 7px;
+  margin: 6px 0 8px;
+  background: var(--bg-2);
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  overflow: hidden;
+}
+#city-progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--blue), var(--violet));
+  transition: width .3s ease-out;
+}
+
 /* ===================== CRÓNICA (HISTORIA) ===================== */
 
 .story-card {
