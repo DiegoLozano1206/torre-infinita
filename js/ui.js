@@ -101,6 +101,17 @@ function renderHeader() {
   $('#click-gain').textContent = '+' + fmt(clickValue());
   $('#tower-title').textContent = towerTitle();
   $('#height-value').textContent = fmtInt(S.floors * 3);
+
+  // Atmósfera dinámica según la altura de la torre
+  const sky = $('#sky');
+  if (sky) {
+    const alt = Math.min(1, S.floors / 250);
+    sky.style.setProperty('--alt', alt.toFixed(3));
+    const stars = $('#stars');
+    if (stars) stars.style.opacity = Math.max(0, Math.min(1, (S.floors - 40) / 140)).toFixed(2);
+    const skyline = $('#skyline');
+    if (skyline) skyline.style.transform = `translateY(${Math.min(70, S.floors * 0.45)}px)`;
+  }
 }
 
 function towerTitle() {
@@ -127,10 +138,18 @@ let lastTowerDraw = 0;
 function makeFloorEl(i, animate) {
   const d = document.createElement('div');
   const isMs = (i + 1) % CONF.milestoneEvery === 0;
-  d.className = 'floor' + (isMs ? ' milestone' : '') + (animate ? ' new' : '');
-  d.style.width = Math.max(30, 112 - i * 0.3) + 'px';
+  const styleTier = i >= 200 ? ' cosmic' : i >= 60 ? ' glass' : '';
+  const terrace = (!isMs && i > 0 && i % 5 === 0) ? 4 : 0;
+  d.className = 'floor' + styleTier + (isMs ? ' milestone' : '') + (animate ? ' new' : '');
+  d.style.width = Math.max(30, 112 - i * 0.28 + terrace) + 'px';
   const hue = (Math.floor(i / 10) * 24) % 360;
-  d.style.background = `linear-gradient(180deg, hsl(${hue} 42% 52%), hsl(${hue} 38% 34%))`;
+  if (i >= 200) {
+    d.style.background = `linear-gradient(180deg, hsl(${(hue + 210) % 360} 58% 60%), hsl(${(hue + 230) % 360} 48% 30%))`;
+  } else if (i >= 60) {
+    d.style.background = `linear-gradient(180deg, hsl(${(hue + 180) % 360} 36% 58%), hsl(${(hue + 190) % 360} 34% 34%))`;
+  } else {
+    d.style.background = `linear-gradient(180deg, hsl(${hue} 42% 52%), hsl(${hue} 38% 34%))`;
+  }
   return d;
 }
 

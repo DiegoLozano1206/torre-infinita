@@ -127,11 +127,65 @@ h1, h2, h3, h4 { margin: 0; font-weight: 650; }
 #tower-panel { position: relative; }
 
 #sky {
+  --alt: 0;
   position: relative;
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  background: linear-gradient(180deg, #0b1b2e 0%, #15293f 45%, #2b3a4a 80%, #3a3a3c 100%);
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, #04070f calc(var(--alt) * 100%), #0b1b2e) 0%,
+    color-mix(in srgb, #0b1426 calc(var(--alt) * 100%), #15293f) 45%,
+    color-mix(in srgb, #142238 calc(var(--alt) * 100%), #2b3a4a) 80%,
+    color-mix(in srgb, #1c283b calc(var(--alt) * 100%), #3a3a3c) 100%
+  );
+  transition: background .6s ease;
+}
+
+#stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .8s ease;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 14%, rgba(255,255,255,.9), transparent),
+    radial-gradient(1px 1px at 26% 32%, rgba(255,244,214,.85), transparent),
+    radial-gradient(1.5px 1.5px at 41% 18%, rgba(255,255,255,.8), transparent),
+    radial-gradient(1px 1px at 57% 28%, rgba(190,220,255,.9), transparent),
+    radial-gradient(1.5px 1.5px at 72% 12%, rgba(255,255,255,.85), transparent),
+    radial-gradient(1px 1px at 86% 24%, rgba(255,240,200,.8), transparent),
+    radial-gradient(1px 1px at 18% 48%, rgba(255,255,255,.75), transparent),
+    radial-gradient(1.5px 1.5px at 34% 62%, rgba(200,225,255,.75), transparent),
+    radial-gradient(1px 1px at 66% 52%, rgba(255,255,255,.7), transparent),
+    radial-gradient(1px 1px at 82% 44%, rgba(255,255,255,.8), transparent),
+    radial-gradient(1.5px 1.5px at 92% 60%, rgba(255,235,195,.75), transparent),
+    radial-gradient(1px 1px at 8% 70%, rgba(255,255,255,.65), transparent);
+  animation: twinkle 4.5s ease-in-out infinite alternate;
+}
+@keyframes twinkle {
+  from { filter: brightness(.75); }
+  to   { filter: brightness(1.25); }
+}
+
+#skyline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 24px;
+  height: 76px;
+  pointer-events: none;
+  opacity: .35;
+  transition: transform .5s ease-out;
+  background:
+    linear-gradient(#0b121c, #0b121c) 4% 100% / 26px 46px no-repeat,
+    linear-gradient(#0e1622, #0e1622) 11% 100% / 34px 66px no-repeat,
+    linear-gradient(#0b121c, #0b121c) 20% 100% / 22px 38px no-repeat,
+    linear-gradient(#0f1826, #0f1826) 27% 100% / 30px 52px no-repeat,
+    linear-gradient(#0b121c, #0b121c) 68% 100% / 28px 56px no-repeat,
+    linear-gradient(#0e1622, #0e1622) 76% 100% / 36px 70px no-repeat,
+    linear-gradient(#0b121c, #0b121c) 86% 100% / 24px 44px no-repeat,
+    linear-gradient(#0f1826, #0f1826) 93% 100% / 30px 58px no-repeat;
 }
 
 .cloud {
@@ -202,6 +256,14 @@ h1, h2, h3, h4 { margin: 0; font-weight: 650; }
   border-radius: 1px;
 }
 .floor.milestone { height: 12px; box-shadow: inset 0 0 0 1px rgba(242,193,78,.7), 0 0 10px rgba(242,193,78,.3); }
+.floor.glass::after {
+  background: repeating-linear-gradient(90deg, rgba(160,225,255,.72) 0 5px, transparent 5px 9px);
+  opacity: .75;
+}
+.floor.cosmic::after {
+  background: repeating-linear-gradient(90deg, rgba(242,193,78,.85) 0 3px, rgba(140,210,255,.65) 3px 6px, transparent 6px 10px);
+  opacity: .85;
+}
 
 @keyframes rise {
   from { opacity: 0; transform: translateY(10px) scaleY(.2); }
@@ -222,6 +284,90 @@ h1, h2, h3, h4 { margin: 0; font-weight: 650; }
   animation: blink 2s ease-in-out infinite;
 }
 @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+
+/* Grúa animada en la cima */
+.crane {
+  position: absolute;
+  left: 10px;
+  bottom: 0;
+  width: 68px;
+  height: 44px;
+  pointer-events: none;
+}
+.crane-mast {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 4px;
+  height: 42px;
+  background: linear-gradient(180deg, #f2c14e, #c49228);
+  border-radius: 1px;
+}
+.crane-boom {
+  position: absolute;
+  left: -14px;
+  top: 4px;
+  width: 78px;
+  height: 4px;
+  background: linear-gradient(90deg, #9d6f18, #f2c14e);
+  border-radius: 2px;
+  transform-origin: 16px center;
+  animation: boomSway 7s ease-in-out infinite;
+}
+.crane-boom::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: -3px;
+  width: 10px;
+  height: 10px;
+  background: #5b6878;
+  border: 1px solid #2b3542;
+  border-radius: 2px;
+}
+.crane-trolley {
+  position: absolute;
+  top: 4px;
+  left: 28px;
+  width: 7px;
+  height: 4px;
+  background: #2b3542;
+  border-radius: 1px;
+  animation: trolleyMove 6.5s ease-in-out infinite;
+}
+.crane-cable {
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  width: 1.5px;
+  height: 18px;
+  background: rgba(228,233,240,.65);
+  transform: translateX(-50%);
+  animation: cableBob 4.2s ease-in-out infinite;
+}
+.crane-load {
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 10px;
+  height: 6px;
+  background: var(--brick);
+  border: 1px solid #7d3e14;
+  border-radius: 1px;
+  transform: translateX(-50%);
+}
+@keyframes boomSway {
+  0%, 100% { transform: rotate(-1.5deg); }
+  50%      { transform: rotate(1.5deg); }
+}
+@keyframes trolleyMove {
+  0%, 100% { left: 26px; }
+  50%      { left: 60px; }
+}
+@keyframes cableBob {
+  0%, 100% { height: 14px; }
+  50%      { height: 24px; }
+}
 
 #ground {
   width: 100%;
