@@ -46,6 +46,19 @@ No hay fecha límite — el criterio de parada está en la sección 4.
   - Dentro de M5, subtareas en el mismo orden de prioridad que M1-M4 ya
     tenían (núcleo jugable 3D primero, después vida/feedback, profundidad,
     pulido) — no hace falta repensar el orden, solo el medio.
+  - **Premisa definitiva (reemplaza cualquier mención a "construir" en
+    documentos viejos):** un personaje jugable (WASD + salto, control
+    abstracto — el clic/botón sigue siendo la acción, no hay apuntado ni
+    colisión espacial con bloques) es enviado a demoler una ciudad entera.
+    Empieza con una casita de un piso; cada "prestigio" (antes "demoler la
+    torre") lo asciende al siguiente edificio, cada vez más grande, hasta
+    llegar a "La Torre Infinita" como contrato legendario final. Recolecta
+    "escombros" (antes "ladrillos"), contrata minions de demolición (antes
+    "constructores"), y desbloquea herramientas que cubren más área
+    (2×2, 3×3 — ver `Data.GLOBAL_UPGRADES` en `scripts/core/data.gd`).
+    Toda la economía/balance numérico es el mismo de M1-M4, solo cambió
+    el disfraz — ver `Data.BUILDING_NAMES`/`building_info()` para la
+    progresión de edificios.
 
 Los hitos son orientativos, no una cola estricta: cada agente puede tomar
 cualquier tarea de su área que esté libre en `COORD.md`.
