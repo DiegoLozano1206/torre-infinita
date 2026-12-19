@@ -25,6 +25,11 @@ function defaultState() {
     // logros (persisten)
     achievements: {},
 
+    // buffs temporales (p.ej. eventos aleatorios de obra). Ver addBuff() en
+    // game.js — API pensada para que features nuevas no tengan que tocar
+    // el motor. Cada entrada: { id, label, icon, mult, endsAt }
+    buffs: [],
+
     // ajustes / contadores
     buyAmount: 1,
     autoGen: false,
@@ -84,6 +89,7 @@ function migrate(data) {
   out.upgrades = data.upgrades || {};
   out.planoLevels = data.planoLevels || {};
   out.achievements = data.achievements || {};
+  out.buffs = Array.isArray(data.buffs) ? data.buffs : [];
 
   // Saneado numérico
   ['bricks', 'totalBricks', 'planos', 'totalPlanos', 'prestiges', 'floors',

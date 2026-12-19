@@ -122,9 +122,45 @@ function cimientosMult() {
   return Math.pow(1.5, planoLvl('cimientos'));
 }
 
+/* ---------- Buffs temporales ----------
+ * API pensada para features autocontenidas (eventos aleatorios, bonus por
+ * tiempo limitado, etc.) que no necesitan tocar el motor: basta con llamar
+ * a addBuff() desde el archivo de la feature. */
+
+/** Añade un multiplicador temporal. Ej:
+ *  addBuff({ id: 'inspeccion', label: 'Inspección sorpresa', icon: '📋', mult: 2, durationMs: 60000 })
+ *  Si se repite un `id` activo, reemplaza al anterior (no se acumulan duplicados). */
+function addBuff(buff) {
+  const id = buff.id || ('buff_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7));
+  S.buffs = S.buffs.filter(b => b.id !== id);
+  S.buffs.push({
+    id,
+    label: buff.label || 'Bonus',
+    icon: buff.icon || '✨',
+    mult: buff.mult > 0 ? buff.mult : 1,
+    endsAt: Date.now() + Math.max(0, buff.durationMs || 0)
+  });
+  return id;
+}
+
+/** Quita expirados y devuelve los buffs vigentes (para que la UI los liste). */
+function activeBuffs() {
+  const now = Date.now();
+  if (S.buffs.some(b => b.endsAt <= now)) {
+    S.buffs = S.buffs.filter(b => b.endsAt > now);
+  }
+  return S.buffs;
+}
+
+function buffMult() {
+  let m = 1;
+  activeBuffs().forEach(b => { m *= b.mult; });
+  return m;
+}
+
 function globalMult() {
   return floorMult() * milestoneMult() * planoMult() * achMult()
-       * upgradeGlobalMult() * cimientosMult();
+       * upgradeGlobalMult() * cimientosMult() * buffMult();
 }
 
 /* ---------- Producción y clic ---------- */
@@ -302,6 +338,7 @@ function runAutobuyers() {
 /* ---------- Tick ---------- */
 
 function tick(dt) {
+  activeBuffs();   // purga expirados también fuera de getProduction()
   const produced = getProduction() * dt;
   if (produced > 0) addBricks(produced);
   S.playtime += dt;

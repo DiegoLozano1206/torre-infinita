@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "concord": {
+      "command": "concord-mcp",
+      "env": {
+        "CONCORD_REPO_ROOT": "C:\\Users\\diego\\OneDrive\\Escritorio\\jueguito",
+        "CONCORD_AGENT_KIND": "antigravity",
+        "CONCORD_TELEMETRY_DISABLED": "1"
+      }
+    }
+  }
+}
