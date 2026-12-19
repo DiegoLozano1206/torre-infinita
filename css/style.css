@@ -770,6 +770,7 @@ h1, h2, h3, h4 { margin: 0; font-weight: 650; }
   box-shadow: 0 0 22px rgba(242,193,78,.45), 0 6px 18px rgba(0,0,0,.5);
   cursor: pointer;
   overflow: hidden;
+  max-width: calc(100% - 24px);
   animation: evPop .32s cubic-bezier(.2,1.3,.4,1), evPulse 1.6s ease-in-out infinite;
   transition: transform .12s, opacity .25s;
 }

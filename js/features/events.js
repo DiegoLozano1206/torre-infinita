@@ -186,8 +186,8 @@
     btn.setAttribute('aria-label', `Evento de obra: ${ev.label}. Haz clic para reclamar.`);
 
     // Posición aleatoria dentro del cielo evitando bordes y el badge de altura
-    const leftPct = 14 + Math.random() * 68;
-    const topPct = 18 + Math.random() * 56;
+    const leftPct = 22 + Math.random() * 56;
+    const topPct = 20 + Math.random() * 54;
     btn.style.left = leftPct + '%';
     btn.style.top = topPct + '%';
 
