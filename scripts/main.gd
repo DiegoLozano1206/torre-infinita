@@ -756,6 +756,52 @@ func _build_locked_lot(x: float, idx: int) -> void:
 
 ## ---------- Torre (recrea los bloques visibles cuando cambia el conteo) ----------
 
+var window_mat: StandardMaterial3D  # compartido entre TODAS las ventanas (una sola instancia)
+
+## Detalle procedural (sin texturas ni assets externos — ver COORD.md: la
+## descarga de Kenney.nl quedó bloqueada por el clasificador de seguridad de
+## la sesión): un par de "ventanas" chatas por lado en cada piso normal, para
+## que no sea una caja lisa. Se salta en los pisos de hito (ya tienen su
+## propio brillo) y en los pisos muy angostos de cerca de la cima.
+func _add_windows(mi: MeshInstance3D, shrink: float, floor_h: float) -> void:
+	if shrink < 1.1:
+		return
+	if not window_mat:
+		window_mat = StandardMaterial3D.new()
+		window_mat.albedo_color = Color(0.13, 0.16, 0.2)
+		window_mat.metallic = 0.25
+		window_mat.roughness = 0.12
+		window_mat.emission_enabled = true
+		window_mat.emission = Color(0.95, 0.88, 0.62)
+		window_mat.emission_energy_multiplier = 0.1
+
+	var half: float = shrink * 0.5
+	var win_w: float = min(0.42, shrink * 0.16)
+	var win_h: float = floor_h * 0.45
+	const COUNT: int = 2
+
+	for side in range(4):
+		for c in range(COUNT):
+			var win := MeshInstance3D.new()
+			var qm := BoxMesh.new()
+			qm.size = Vector3(win_w, win_h, 0.03)
+			win.mesh = qm
+			win.set_surface_override_material(0, window_mat)
+			var offset: float = (c - (COUNT - 1) * 0.5) * (shrink / (COUNT + 0.5))
+			match side:
+				0:
+					win.position = Vector3(offset, 0.0, half + 0.02)
+				1:
+					win.position = Vector3(offset, 0.0, -half - 0.02)
+				2:
+					win.position = Vector3(half + 0.02, 0.0, offset)
+					win.rotation_degrees.y = 90.0
+				_:
+					win.position = Vector3(-half - 0.02, 0.0, offset)
+					win.rotation_degrees.y = 90.0
+			mi.add_child(win)
+
+
 func _rebuild_tower() -> void:
 	for m in floor_meshes:
 		m.queue_free()
@@ -791,6 +837,8 @@ func _rebuild_tower() -> void:
 			mat.emission_enabled = true
 			mat.emission = Color.from_hsv(hue, band.sat * 0.8, 1.0)
 			mat.emission_energy_multiplier = band.glow
+		else:
+			_add_windows(mi, shrink, floor_h)
 		mi.set_surface_override_material(0, mat)
 
 		mi.position = Vector3(0.0, i * floor_h + floor_h * 0.5, 0.0)
