@@ -1,6 +1,6 @@
 extends Node
 ## Prueba manual (no es parte del juego), adjunta a scenes/test_ui.tscn.
-## Fuerza el render de las 6 pestañas del panel lateral con datos variados
+## Fuerza el render de las 7 pestañas del panel lateral con datos variados
 ## (algunos minions comprados, pisos, planos, distritos) para encontrar
 ## errores que solo aparecen con listas no vacías.
 
@@ -23,8 +23,14 @@ func _ready() -> void:
 	Game.state.total_districts = 10.0
 	Game.state.city_foundings = 2
 	Game.check_achievements()
+	# Historial falso para ejercitar el sparkline (sin esto, "stats" solo
+	# pasa por la rama "recopilando datos", nunca dibuja nada de verdad).
+	var fake_history: Array[float] = []
+	for i in 10:
+		fake_history.append(100.0 + sin(i) * 40.0)
+	panel.stats_history = fake_history
 
-	for tab in ["obra", "mejoras", "planos", "ciudad", "logros", "ajustes"]:
+	for tab in ["obra", "mejoras", "planos", "ciudad", "stats", "logros", "ajustes"]:
 		panel.current_tab = tab
 		panel._render(true)
 		print("render '", tab, "' -> filas: ", panel.content.get_child_count())

@@ -20,9 +20,18 @@ const TABS: Array[Dictionary] = [
 	{"id": "mejoras", "label": "Mejoras"},
 	{"id": "planos", "label": "Planos"},
 	{"id": "ciudad", "label": "Ciudad"},
+	{"id": "stats", "label": "Stats"},
 	{"id": "logros", "label": "Logros"},
 	{"id": "ajustes", "label": "Ajustes"},
 ]
+
+## Historial de producción para la pestaña Stats (ver _render_stats): puerto
+## de web-legacy/js/features/stats.js. Se muestrea siempre, no solo con la
+## pestaña abierta, para que ya haya datos cuando la mirás.
+const STATS_SAMPLE_INTERVAL: float = 2.0
+const STATS_MAX_SAMPLES: int = 60
+var stats_history: Array[float] = []
+var stats_sample_elapsed: float = 0.0
 
 var current_tab: String = "obra"
 var tab_buttons: Dictionary = {}
@@ -43,6 +52,13 @@ func _process(delta: float) -> void:
 	if refresh_elapsed >= REFRESH_INTERVAL:
 		refresh_elapsed = 0.0
 		_render()
+
+	stats_sample_elapsed += delta
+	if stats_sample_elapsed >= STATS_SAMPLE_INTERVAL:
+		stats_sample_elapsed = 0.0
+		stats_history.append(Game.get_production())
+		if stats_history.size() > STATS_MAX_SAMPLES:
+			stats_history.pop_front()
 
 
 ## ---------- Estructura ----------
@@ -193,6 +209,8 @@ func _render(_force: bool = false) -> void:
 			_render_planos()
 		"ciudad":
 			_render_ciudad()
+		"stats":
+			_render_stats()
 		"logros":
 			_render_logros()
 		"ajustes":
@@ -282,6 +300,114 @@ func _render_ciudad() -> void:
 		var title: String = "%s (niv. %d)" % [def.name, lvl]
 		_row(def.icon, title, def.effect.call(lvl), ("MÁX" if maxed else Format.fmt(cost) + " 🏙️"),
 			afford, Callable() if maxed else (func(): _buy_sfx(Game.buy_district_upgrade(def.id))))
+
+
+## Puerto de web-legacy/js/features/stats.js: resumen, sparkline de
+## producción, desglose de multiplicadores activos y reparto por minion.
+func _render_stats() -> void:
+	_section_label("Resumen")
+	var total_owned: int = 0
+	for n in Game.state.gens:
+		total_owned += n
+	var bps: float = Game.get_production()
+	var peak: float = bps
+	for v in stats_history:
+		peak = max(peak, v)
+	var pct_ach: int = roundi(float(Game.ach_count()) / max(1, Data.ACHIEVEMENTS.size()) * 100.0)
+	_info_label("Producción actual: %s/s\nPico (sesión): %s/s\nMinions contratados: %s\nValor de golpe: %s\nLogros: %d/%d (%d%%)" % [
+		Format.fmt(bps), Format.fmt(peak), Format.fmt_int(total_owned), Format.fmt(Game.click_value()),
+		Game.ach_count(), Data.ACHIEVEMENTS.size(), pct_ach
+	])
+
+	_section_label("Historial de producción (últimos 2 min)")
+	if stats_history.size() < 2:
+		_info_label("Recopilando datos de producción…")
+	else:
+		var spark := Control.new()
+		spark.set_script(load("res://scripts/sparkline.gd"))
+		spark.custom_minimum_size = Vector2(PANEL_WIDTH - 24, 84)
+		content.add_child(spark)
+		spark.set_history(stats_history)
+		var peak_label := _info_label("Máx: %s/s · Ahora: %s/s" % [Format.fmt(peak), Format.fmt(bps)])
+		peak_label.add_theme_font_size_override("font_size", 11)
+
+	_section_label("Multiplicadores activos")
+	var mult_rows: Array = [
+		["Pisos (altura)", Game.floor_mult()],
+		["Hitos cada 10 pisos", Game.milestone_mult()],
+		["Planos (prestigio)", Game.plano_mult()],
+		["Cimientos (taller)", Game.cimientos_mult()],
+		["Logros", Game.ach_mult()],
+		["Mejoras globales", Game.upgrade_global_mult()],
+		["Buffs temporales", Game.buff_mult()],
+		["Ciudad (distritos)", Game.city_mult()],
+		["Avenidas (taller)", Game.avenida_mult()],
+	]
+	for row in mult_rows:
+		_stat_kv(row[0], "×%s" % Format.fmt(row[1]), row[1] > 1.0)
+	_stat_kv("Total combinado", "×%s" % Format.fmt(Game.global_mult()), true)
+
+	_section_label("Reparto de producción por minion")
+	var total: float = Game.get_production()
+	if total <= 0.0:
+		_info_label("Contratá al menos un minion para ver el reparto.")
+		return
+	var items: Array = []
+	for i in Data.GENERATORS.size():
+		if Game.state.gens[i] <= 0:
+			continue
+		var out: float = Game.gen_base_output(i) * Game.global_mult()
+		items.append({
+			"icon": Data.GENERATORS[i].icon, "name": Data.GENERATORS[i].name,
+			"owned": Game.state.gens[i], "out": out, "pct": out / total * 100.0,
+			"hue": fmod(i * 30.0, 360.0) / 360.0
+		})
+	items.sort_custom(func(a, b): return a.out > b.out)
+	for it in items:
+		_bar_row(it)
+
+
+func _stat_kv(label_text: String, value_text: String, active: bool) -> void:
+	var row := HBoxContainer.new()
+	content.add_child(row)
+	var l := Label.new()
+	l.text = label_text
+	l.add_theme_font_size_override("font_size", 12)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	var v := Label.new()
+	v.text = value_text
+	v.add_theme_font_size_override("font_size", 12)
+	v.add_theme_color_override("font_color", Color(0.6, 1.0, 0.6) if active else Color(0.75, 0.75, 0.75))
+	row.add_child(v)
+
+
+func _bar_row(it: Dictionary) -> void:
+	var box := VBoxContainer.new()
+	content.add_child(box)
+
+	var head := HBoxContainer.new()
+	box.add_child(head)
+	var name_label := Label.new()
+	name_label.text = "%s %s ×%d" % [it.icon, it.name, it.owned]
+	name_label.add_theme_font_size_override("font_size", 11)
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(name_label)
+	var pct_text: String = "<0.1%%" if it.pct < 0.1 else "%.1f%%" % it.pct
+	var num_label := Label.new()
+	num_label.text = "%s/s (%s)" % [Format.fmt(it.out), pct_text]
+	num_label.add_theme_font_size_override("font_size", 11)
+	num_label.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
+	head.add_child(num_label)
+
+	var track := ColorRect.new()
+	track.color = Color(0.16, 0.17, 0.2)
+	track.custom_minimum_size = Vector2(PANEL_WIDTH - 24, 7)
+	box.add_child(track)
+	var fill := ColorRect.new()
+	fill.color = Color.from_hsv(it.hue, 0.65, 0.85)
+	fill.custom_minimum_size = Vector2(max(3.0, (PANEL_WIDTH - 24) * it.pct / 100.0), 7)
+	track.add_child(fill)
 
 
 func _render_logros() -> void:
