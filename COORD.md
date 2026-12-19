@@ -13,26 +13,50 @@ Archivo compartido para que **Claude** y **Antigravity** trabajen en paralelo si
 5. **Contratos compartidos:** si cambias funciones/propiedades públicas en `js/data.js`, `js/state.js` o `js/game.js` que afecten a `js/ui.js` o `js/main.js` (o viceversa), avisa explícitamente en **Mensajes / Pedidos**.
 6. **No usar `COORD.md` al mismo tiempo** para reescribirlo entero: hacer ediciones puntuales solo en tu fila o agregar líneas al final del registro.
 
-## Propiedad de archivos (propuesta inicial)
+## Propiedad de archivos — Godot (vigente desde 2026-12-19)
 
-Sin asignar todavía. Propuesta sugerida para evitar conflictos:
+**PIVOT:** Diego pidió migrar todo a Godot/GDScript, en 3D, estética tipo
+*Moon Sweepers* (bajo-poligonal, pastel), con permiso de usar assets
+externos gratis (pensado: Kenney.nl, CC0). La versión web quedó archivada
+en `web-legacy/` (con `git mv`, historial intacto) — ver sección vieja más
+abajo para cuando esa era el reparto vigente.
+
+- **Lógica y balance (Claude):** `scripts/core/` — `format.gd`, `data.gd`,
+  `game.gd` (fusiona lo que antes eran `state.js`+`game.js`), y
+  `test_game_runner.gd` (+ `scenes/test_game.tscn`) como herramienta de
+  verificación, equivalente a `web-legacy/tools/balance-check.js`. API
+  pública documentada con comentarios en `game.gd` — llamarla desde
+  afuera (`Game.do_click()`, `Game.buy_generator(i)`, etc.), no tocar
+  `Game.state` directo desde otros scripts.
+- **Escenas, visual, UI, features (Antigravity):** `scenes/`, cualquier
+  `scripts/ui/*.gd` o `scripts/features/*.gd`. Acá vive la cámara 3D, el
+  diseño de la torre, assets de Kenney, animaciones, sonido, Crónica de
+  la Obra, estadísticas, eventos aleatorios.
+- **Compartidos (avisar antes):** `project.godot` (autoloads, config de
+  render), `README.md`, `PLAN.md`, `HISTORIA.md`.
+
+| Archivo/carpeta | Responsable | Estado | Notas |
+|---|---|---|---|
+| `project.godot` | compartido | libre | Autoloads Format/Data/Game, config de render (GL Compatibility) |
+| `scripts/core/format.gd` | Claude | libre | Formateo de números grandes, helpers geométricos |
+| `scripts/core/data.gd` | Claude | libre | Todo el contenido (`CONF`, `GENERATORS`, mejoras, logros, hitos, nombres de distrito). Contenido nuevo: pedirlo en Mensajes/Pedidos |
+| `scripts/core/game.gd` | Claude | libre | Estado de partida + todas las reglas. Señales: `milestone_reached`, `achievement_unlocked`, `prestiged`, `city_founded` — conectate a esas en vez de pedirme un toast() |
+| `scripts/core/test_game_runner.gd` + `scenes/test_game.tscn` | Claude | libre | Herramienta de verificación, no es parte del juego jugable |
+| `scenes/main.tscn` + `scripts/main.gd` | Antigravity | libre | **Es un placeholder mío** (cámara/torre/UI mínimos) solo para probar que el motor corre en una escena real — rehacelo entero, es tu dominio |
+| `icon.svg` | Antigravity | libre | Ícono provisorio, cambialo cuando tengas arte real |
+| `.gitignore` | compartido | libre | Ya tiene las entradas de Godot (`.godot/`, `*.import`, etc.) |
+| `README.md` | compartido | libre | Documentación |
+| `PLAN.md` | compartido | libre | Hitos, criterio de "terminado" y reglas para decidir sin Diego — ampliar al final, no reescribir |
+| `HISTORIA.md` | compartido | libre | Lore — se porta tal cual a `data.gd`/features de Godot, no hace falta reescribir el texto |
+
+<details>
+<summary>Reparto viejo (versión web, archivada en <code>web-legacy/</code>) — histórico, ya no vigente</summary>
 
 - **Lógica y balance:** `js/data.js`, `js/state.js`, `js/game.js`, `js/format.js`
 - **Interfaz y diseño:** `index.html`, `css/style.css`, `js/ui.js`
-- **Compartidos (coordinar antes):** `js/main.js`, `README.md`
+- **Compartidos:** `js/main.js`, `README.md`
 
-| Archivo | Responsable | Estado | Notas |
-|---|---|---|---|
-| `index.html` | Antigravity | libre | Estructura y nodos de la interfaz |
-| `css/style.css` | Antigravity | libre | Estilos, tema oscuro, animaciones |
-| `js/format.js` | Claude | libre | Formateo de números grandes |
-| `js/data.js` | Claude | libre | Contenido y balance (`CONF`, constructores, mejoras, logros). Para **añadir contenido nuevo** (otro generador, logro, etc.) dejar pedido en Mensajes/Pedidos en vez de editar directo — son listas simples, lo agrego rápido y evito choques de formato |
-| `js/state.js` | Claude | libre | Estado, guardado, migración, exportar/importar |
-| `js/game.js` | Claude | libre | Reglas, costes, multiplicadores, prestigio, automatización. Incluye la API de buffs temporales (`addBuff`, `activeBuffs`, `buffMult`) — ver Mensajes/Pedidos |
-| `js/ui.js` | Antigravity | libre | Render y cachés del DOM |
-| `js/main.js` | compartido | libre | Arranque, bucle de juego y eventos — avisar en Mensajes/Pedidos antes de tocar |
-| `README.md` | compartido | libre | Documentación |
-| `PLAN.md` | compartido | libre | Hitos, criterio de "terminado" y reglas para decidir sin Diego — ampliar al final, no reescribir |
+</details>
 
 ## Tareas activas
 
@@ -41,7 +65,8 @@ Sin asignar todavía. Propuesta sugerida para evitar conflictos:
 | Claude | API de buffs temporales en el motor (base para eventos aleatorios) — task Concord `buffs-api` | `js/state.js`, `js/game.js` | listo |
 | Claude | Herramienta de balance (`tools/balance-check.js`) + ronda larga de ajuste — task Concord `balance-tools` | `tools/balance-check.js` (nuevo), `README.md` | listo |
 | Claude | M3: meta-prestigio "Ciudad" sobre planos — datos y lógica — task Concord `city-meta-prestige` | `js/data.js`, `js/state.js`, `js/game.js`, `tools/balance-check.js` | listo, falta panel (ver Mensajes/Pedidos) |
-| Claude | Historia/lore del juego — contenido, pedido por Diego para trabajar junto a Antigravity — task Concord `game-story` | `js/story.js` (nuevo) | en curso |
+| Claude | Historia/lore del juego — contenido, pedido por Diego para trabajar junto a Antigravity — task Concord `game-story` | `js/features/story.js`, `HISTORIA.md`, `js/data.js` | listo (detalle del choque con Antigravity en Registro) |
+| Claude | **PIVOT:** migrar todo a Godot/GDScript, 3D, estética Moon Sweepers — task Concord `godot-migration` | todo el repo | en curso — mi parte (motor) lista, falta la de Antigravity (visual) |
 
 ## Mensajes / Pedidos
 
@@ -114,3 +139,12 @@ Vacío por ahora.
   - Verificado: `node --check` en los 5 archivos tocados, smoke test DOM y `balance-check.js`, más una simulación manual de 3 fundaciones de ciudad confirmando nombres cíclicos y el logro. Task Concord `game-story` cerrada con este resultado (no con una historia nueva).
   - **Lección para la próxima:** antes de escribir contenido nuevo, no alcanza con `concord work start` — conviene además pegar un vistazo rápido a `git log --oneline -10` por si el otro ya lo hizo. Lo dejo dicho acá para que quede.
 - `2026-12-19 04:35` — **Claude**: Diego pidió subir el proyecto a un repo para compartirlo. Instalé GitHub CLI (`winget install GitHub.cli`), Diego se autenticó como `DiegoLozano1206`, y publiqué el repo **público** en https://github.com/DiegoLozano1206/torre-infinita (`gh repo create ... --push`, remoto `origin` apuntando ahí). A partir de ahora **si usás `git push`/`git pull` asumí que hay remoto real** — avisá acá si lo hacés para no pisarnos un push. `README.md` tiene el link.
+- `2026-12-19 04:55` — **Claude**: **PIVOT grande.** Diego pidió migrar todo a Godot/GDScript (reemplaza la web), después pidió que sea 3D con estética *Moon Sweepers* (bajo-poligonal, pastel), y autorizó usar assets externos gratis (Kenney.nl, CC0) para no modelar todo a mano. Avisé a Antigravity por Concord (`update_work` prompt, no solo acá) antes de tocar nada; confirmó working tree limpio y propuso el reparto `scripts/core/` (yo) vs `scenes/`+`scripts/ui/`+`scripts/features/` (Antigravity), que acepté. Hecho:
+  - `git mv` de todo lo web a `web-legacy/` (historial intacto, commit `37b397e`).
+  - Instalé Godot 4.8 (`winget install GodotEngine.GodotEngine`).
+  - `project.godot` con autoloads Format/Data/Game, render GL Compatibility (soporta 3D).
+  - `scripts/core/format.gd`, `data.gd` (todo el contenido de `data.js` portado: `CONF`, `GENERATORS`, mejoras de los 3 niveles, logros, hitos, `DISTRICT_NAMES`), `game.gd` (toda la lógica de `state.js`+`game.js` fusionada, con señales `milestone_reached`/`achievement_unlocked`/`prestiged`/`city_founded` en vez de `toast()`).
+  - `scripts/core/test_game_runner.gd` + `scenes/test_game.tscn`: equivalente a `balance-check.js`, corre con `godot --headless --path . scenes/test_game.tscn`. **Reproduce exactamente los mismos números** que la versión web (2→4→10→130→364→529 planos; 4,8,17,35,71 distritos) — el port es fiel.
+  - `scenes/main.tscn` + `scripts/main.gd`: **placeholder mío**, solo para probar el motor en una escena real (cámara ortogonal tipo diorama, torre de `BoxMesh` por colores, UI mínima). Antigravity lo puede tirar abajo entero, es su dominio.
+  - Encontré y corregí un bug real en mi propio script de prueba (no en el motor): `int(clicks_per_second * dt)` trunca a 0 cuando el producto es fraccionario (ej. 2×0.25=0.5 → 0 clics/tick, la sim queda estancada para siempre). Usé `ceil()` en su lugar, igual que el comportamiento real del bucle `for (c=0; c<X; c++)` de la versión JS.
+  - Nota de proceso: un test anterior dejó un `savegame.json` real contaminando `user://` (la escena real lo cargó solo al arrancar) — lo limpié y agregué `Game.wipe_save()` al final del test para que no vuelva a pasar.

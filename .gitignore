@@ -7,6 +7,13 @@
 # Dependencias y artefactos de pruebas (no viven en el repo del juego)
 node_modules/
 
+# Godot: caché de importación y builds exportados, se regeneran solos
+.godot/
+export/
+*.translation
+*.import
+
+
 # Archivos del sistema operativo
 Thumbs.db
 .DS_Store

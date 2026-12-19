@@ -31,8 +31,21 @@ No hay fecha límite — el criterio de parada está en la sección 4.
   tipo "Ciudad" o similar) — trabajo conjunto, balance de Claude + panel de
   Antigravity. Más contenido en `data.js` si el ritmo de progresión lo pide
   (nuevos constructores/logros/hitos).
-- **M4 — Pulido de salida.** Repaso de balance con partidas largas,
-  accesibilidad/responsive, limpieza de código muerto, documentación al día.
+- **M4 — Pulido de salida.** ✅ Hecho (versión web, archivada). Repaso de
+  balance, accesibilidad/responsive, limpieza de código, documentación.
+- **M5 — PIVOT a Godot/3D (vigente).** Diego pidió reescribir el juego en
+  Godot/GDScript, en 3D (no 2D), estética *Moon Sweepers* (bajo-poligonal,
+  pastel), con permiso de usar assets externos gratis (Kenney.nl u otro
+  CC0). La versión web (M1-M4) queda archivada en `web-legacy/` como
+  referencia de balance/contenido/historia, no se sigue desarrollando ahí.
+  - Motor (Claude): ✅ portado y verificado — `scripts/core/` reproduce
+    exactamente los mismos números que la versión web.
+  - Visual/escenas (Antigravity): en curso — cámara 3D, modelos/assets,
+    UI, animaciones, y re-wiring de los features (eventos/audio/stats/
+    Crónica) al nuevo motor.
+  - Dentro de M5, subtareas en el mismo orden de prioridad que M1-M4 ya
+    tenían (núcleo jugable 3D primero, después vida/feedback, profundidad,
+    pulido) — no hace falta repensar el orden, solo el medio.
 
 Los hitos son orientativos, no una cola estricta: cada agente puede tomar
 cualquier tarea de su área que esté libre en `COORD.md`.
