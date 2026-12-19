@@ -21,6 +21,7 @@ const TABS: Array[Dictionary] = [
 	{"id": "planos", "label": "Planos"},
 	{"id": "ciudad", "label": "Ciudad"},
 	{"id": "stats", "label": "Stats"},
+	{"id": "cronica", "label": "Crónica"},
 	{"id": "logros", "label": "Logros"},
 	{"id": "ajustes", "label": "Ajustes"},
 ]
@@ -59,6 +60,8 @@ func _process(delta: float) -> void:
 		stats_history.append(Game.get_production())
 		if stats_history.size() > STATS_MAX_SAMPLES:
 			stats_history.pop_front()
+
+	_update_story_badge()
 
 
 ## ---------- Estructura ----------
@@ -108,6 +111,11 @@ func _build() -> void:
 
 func _on_tab_pressed(tab_id: String) -> void:
 	current_tab = tab_id
+	if tab_id == "cronica":
+		# Marcar como leído TODO lo desbloqueado al abrir la pestaña, igual
+		# que el markAllRead() de la versión web.
+		for c in _unlocked_chapters():
+			Game.state.seen_chapters[c.id] = true
 	_update_tab_visuals()
 	_render(true)
 
@@ -115,6 +123,29 @@ func _on_tab_pressed(tab_id: String) -> void:
 func _update_tab_visuals() -> void:
 	for id in tab_buttons:
 		tab_buttons[id].button_pressed = (id == current_tab)
+
+
+## ---------- Crónica de la Obra (historia progresiva) ----------
+
+func _unlocked_chapters() -> Array:
+	return Data.STORY_CHAPTERS.filter(func(c): return c.check.call(Game.state))
+
+
+func _unread_chapter_count() -> int:
+	var n: int = 0
+	for c in _unlocked_chapters():
+		if not Game.state.seen_chapters.get(c.id, false):
+			n += 1
+	return n
+
+
+## El label del botón de pestaña necesita refrescarse solo (no pasa por
+## _render(), que únicamente redibuja el contenido de la pestaña activa).
+func _update_story_badge() -> void:
+	if not tab_buttons.has("cronica"):
+		return
+	var unread: int = _unread_chapter_count()
+	tab_buttons["cronica"].text = "Crónica (%d)" % unread if unread > 0 else "Crónica"
 
 
 ## ---------- Helpers de construcción de filas ----------
@@ -211,6 +242,8 @@ func _render(_force: bool = false) -> void:
 			_render_ciudad()
 		"stats":
 			_render_stats()
+		"cronica":
+			_render_cronica()
 		"logros":
 			_render_logros()
 		"ajustes":
@@ -408,6 +441,65 @@ func _bar_row(it: Dictionary) -> void:
 	fill.color = Color.from_hsv(it.hue, 0.65, 0.85)
 	fill.custom_minimum_size = Vector2(max(3.0, (PANEL_WIDTH - 24) * it.pct / 100.0), 7)
 	track.add_child(fill)
+
+
+## Puerto de web-legacy/js/features/story.js, con la premisa retemeada a
+## demolición (ver HISTORIA.md). Los capítulos no leídos se marcan al entrar
+## a la pestaña (ver _on_tab_pressed) — acá solo se dibuja el estado actual.
+func _render_cronica() -> void:
+	var unlocked_ids: Dictionary = {}
+	for c in _unlocked_chapters():
+		unlocked_ids[c.id] = true
+	_section_label("Crónica de la Obra — %d/%d capítulos" % [unlocked_ids.size(), Data.STORY_CHAPTERS.size()])
+
+	for c in Data.STORY_CHAPTERS:
+		var open: bool = unlocked_ids.has(c.id)
+		var unread: bool = open and not Game.state.seen_chapters.get(c.id, false)
+
+		var box := PanelContainer.new()
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0.3, 0.26, 0.12, 0.9) if unread else (Color(0.16, 0.19, 0.22, 0.9) if open else Color(0.12, 0.12, 0.13, 0.6))
+		style.set_corner_radius_all(6)
+		style.set_content_margin_all(8)
+		box.add_theme_stylebox_override("panel", style)
+		content.add_child(box)
+
+		var v := VBoxContainer.new()
+		box.add_child(v)
+
+		var head := HBoxContainer.new()
+		v.add_child(head)
+		var icon_label := Label.new()
+		icon_label.text = c.icon if open else "🔒"
+		icon_label.add_theme_font_size_override("font_size", 18)
+		icon_label.custom_minimum_size = Vector2(28, 0)
+		head.add_child(icon_label)
+
+		var titles := VBoxContainer.new()
+		titles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head.add_child(titles)
+		var tag_label := Label.new()
+		tag_label.text = (c.tag + " · Nuevo") if unread else c.tag
+		tag_label.add_theme_font_size_override("font_size", 10)
+		tag_label.add_theme_color_override("font_color", Color(0.95, 0.75, 0.3) if unread else Color(0.6, 0.6, 0.6))
+		titles.add_child(tag_label)
+		var title_label := Label.new()
+		title_label.text = c.title if open else "Capítulo bloqueado"
+		title_label.add_theme_font_size_override("font_size", 13)
+		titles.add_child(title_label)
+
+		var req_label := Label.new()
+		req_label.text = c.req_text
+		req_label.add_theme_font_size_override("font_size", 10)
+		req_label.add_theme_color_override("font_color", Color(0.65, 0.65, 0.65))
+		head.add_child(req_label)
+
+		if open:
+			var body := Label.new()
+			body.text = c.text
+			body.add_theme_font_size_override("font_size", 11)
+			body.autowrap_mode = TextServer.AUTOWRAP_WORD
+			v.add_child(body)
 
 
 func _render_logros() -> void:

@@ -40,6 +40,7 @@ func default_state() -> Dictionary:
 		"district_levels": {},
 		"city_foundings": 0,
 		"achievements": {},
+		"seen_chapters": {},
 		"buffs": [],
 		"buy_amount": 1,
 		"auto_gen": false,
@@ -613,6 +614,7 @@ func _migrate(data: Dictionary) -> Dictionary:
 	base.plano_levels = data.get("plano_levels", {})
 	base.district_levels = data.get("district_levels", {})
 	base.achievements = data.get("achievements", {})
+	base.seen_chapters = data.get("seen_chapters", {})
 	base.buffs = data.get("buffs", [])
 
 	return base

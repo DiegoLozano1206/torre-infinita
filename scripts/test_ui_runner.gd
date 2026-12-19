@@ -30,10 +30,16 @@ func _ready() -> void:
 		fake_history.append(100.0 + sin(i) * 40.0)
 	panel.stats_history = fake_history
 
-	for tab in ["obra", "mejoras", "planos", "ciudad", "stats", "logros", "ajustes"]:
+	for tab in ["obra", "mejoras", "planos", "ciudad", "stats", "cronica", "logros", "ajustes"]:
 		panel.current_tab = tab
 		panel._render(true)
 		print("render '", tab, "' -> filas: ", panel.content.get_child_count())
+
+	# Camino real de clic en la pestaña (marca capítulos como leídos, ver
+	# _on_tab_pressed) — sin esto nunca se ejercita esa rama.
+	Game.state.prestiges = 1
+	panel._on_tab_pressed("cronica")
+	print("tras abrir Crónica de verdad -> capítulos leídos: ", Game.state.seen_chapters.size())
 
 	# También con buy_amount = "max" (el otro camino de _resolve_amount /
 	# _buy_amount_for, el que rompía con int==String).

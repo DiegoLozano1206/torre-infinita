@@ -166,12 +166,22 @@ const MILESTONE_NAMES: Array[Array] = [
 
 var ACHIEVEMENTS: Array[Dictionary] = []
 
+## ---------- Crónica de la Obra (historia progresiva) ----------
+## Puerto de web-legacy/js/features/story.js, retemeado para la premisa de
+## demolición (ver HISTORIA.md). `check` igual que en ACHIEVEMENTS — se
+## evalúa en vivo contra el estado, no se persiste nada acá; lo único que
+## persiste es qué capítulos ya se leyeron (Game.state.seen_chapters, para
+## el badge de "nuevo" en la pestaña — ver ui_panel.gd).
+
+var STORY_CHAPTERS: Array[Dictionary] = []
+
 
 func _ready() -> void:
 	_build_upgrades()
 	_build_plano_upgrades()
 	_build_district_upgrades()
 	_build_achievements()
+	_build_story_chapters()
 
 
 func _build_upgrades() -> void:
@@ -349,6 +359,53 @@ func _build_achievements() -> void:
 		{"id": "g1", "icon": "🏙️", "name": "Distrito despejado", "desc": "Terminá de arrasar tu primer distrito", "check": func(s): return s.total_districts >= 1.0},
 		{"id": "g2", "icon": "🌆", "name": "La ciudad entera", "desc": "Arrasá 10 distritos en total", "check": func(s): return s.total_districts >= 10.0},
 		{"id": "g3", "icon": "✒️", "name": "La marca de tiza", "desc": "Arrasá 25 distritos y terminá la Crónica de la Obra", "check": func(s): return s.total_districts >= 25.0},
+	]
+
+
+func _build_story_chapters() -> void:
+	STORY_CHAPTERS = [
+		{"id": "c0", "tag": "Prólogo", "title": "El contrato que nadie quería firmar", "icon": "📜",
+			"req_text": "Inicio", "check": func(_s): return true,
+			"text": "Heredaste un contrato de demolición minúsculo, un mazo suelto y una llana que ya no sirve para nada. En el suelo alguien pintó con tiza: «Aquí empezó todo.» Nadie en la calle recuerda qué significa."},
+		{"id": "c1", "tag": "Capítulo I", "title": "La cláusula 14-B", "icon": "🧱",
+			"req_text": "1 piso", "check": func(s): return s.floors >= 1,
+			"text": "Ya bajaste tu primer piso. Don Anselmo, el inspector municipal, llegó con una multa preparada… hasta que leyó el pie de página del pliego: «Se autoriza demoler sin límite de altura.» Guardó el bolígrafo muy despacio."},
+		{"id": "c2", "tag": "Capítulo II", "title": "Inspección municipal", "icon": "📋",
+			"req_text": "10 pisos", "check": func(s): return s.floors >= 10,
+			"text": "El edificio ya le tapa el sol a la cafetera de la alcaldía. Don Anselmo volvió a subir —esta vez con casco y un termo— solo para comprobar que lo que queda en pie no se va a caer solo. «Algo aquí no me cuadra», murmuró mirando la cimentación."},
+		{"id": "c3", "tag": "Capítulo III", "title": "Vecinos con vértigo", "icon": "🏘️",
+			"req_text": "25 pisos", "check": func(s): return s.floors >= 25,
+			"text": "Las palomas han empezado a pedir permiso para descansar en lo que queda del balcón. A esta altura los ingenieros dejan de hablar de refuerzos y empiezan a preguntarse si este edificio alguna vez estuvo, de verdad, terminado."},
+		{"id": "c4", "tag": "Capítulo IV", "title": "El reverso de la factura", "icon": "💥",
+			"req_text": "1.er edificio terminado", "check": func(s): return s.prestiges >= 1 or s.total_planos >= 1.0,
+			"text": "Cuando el edificio cayó del todo no quedó solo escombro. Entre los cascotes aparecieron planos impecables, dibujados en el reverso de facturas antiguas con tu propia letra. Marta, del Archivo Municipal, solo dijo: «No preguntes. El próximo contrato ya está en camino.»"},
+		{"id": "c5", "tag": "Capítulo V", "title": "Sobre las nubes", "icon": "☁️",
+			"req_text": "100 pisos", "check": func(s): return s.floors >= 100,
+			"text": "Ya no llueve sobre la obra; llueve debajo. La radio local emite el parte meteorológico mirando hacia donde trabajás, y la cuadrilla pide prima de altura y bufanda."},
+		{"id": "c6", "tag": "Capítulo VI", "title": "Aduanas orbitales", "icon": "🛰️",
+			"req_text": "200 pisos", "check": func(s): return s.floors >= 200,
+			"text": "El Consejo Municipal abrió a toda prisa una ventanilla de Aduanas Orbitales en el piso 200. Te piden tres fotocopias del permiso de demolición por cada satélite que pasa rozando el andamio."},
+		{"id": "c7", "tag": "Capítulo VII", "title": "Importación interdimensional", "icon": "🌀",
+			"req_text": "1 Portal al Vacío o 1B escombros", "check": func(s): return (s.gens.size() > 9 and s.gens[9] >= 1) or s.total_bricks >= 1e9,
+			"text": "Los contratistas del polígono ya no daban abasto con el escombro, así que empezaste a traer cuadrillas de otro universo. Llegan con las herramientas tibias, el trabajo ya hecho a medias, y un sello pequeño: «Favor de devolver el carrito.»"},
+		{"id": "c8", "tag": "Capítulo VIII", "title": "La obra que se derriba sola", "icon": "🕳️",
+			"req_text": "1 Singularidad Devoradora o 300 pisos", "check": func(s): return (s.gens.size() > 11 and s.gens[11] >= 1) or s.floors >= 300,
+			"text": "El edificio ha aprendido a derribarse antes de que lo toques. Don Anselmo por fin encontró un expediente sellado bajo tres candados: la cláusula 14-B no fue un descuido. Este edificio sostenía algo."},
+		{"id": "c9", "tag": "Epílogo", "title": "El primer distrito", "icon": "🌆",
+			"req_text": "1.er Distrito (Ciudad)", "check": func(s): return s.total_districts >= 1.0,
+			"text": "Un solo contrato ya no bastaba para lo que había que sostener en el barrio. Con el primer Distrito fundado, el Archivo te entrega un mapa nuevo, lleno de solares de 4×4 metros… y en cada uno hay una vieja marca de tiza."},
+		{"id": "c10", "tag": "Interludio", "title": "Se acabaron los nombres", "icon": "🗺️",
+			"req_text": "400 pisos", "check": func(s): return s.floors >= 400,
+			"text": "El Consejo Municipal se quedó sin nombres de barrio y, desde entonces, numera los niveles a mano. Don Anselmo colgó su casco: el inspector nuevo ni siquiera pregunta ya qué hay ahí arriba."},
+		{"id": "c11", "tag": "Capítulo IX", "title": "El archivo desborda", "icon": "🗃️",
+			"req_text": "10.º edificio terminado", "check": func(s): return s.prestiges >= 10,
+			"text": "Marta dejó de archivar los planos por fecha y empezó a archivarlos por número de serie. El décimo edificio cayó más rápido que los nueve anteriores juntos, y ni ella sabe ya cuál de los planos es el original."},
+		{"id": "c12", "tag": "Capítulo X", "title": "La ciudad que no tiene nombre", "icon": "🏘️",
+			"req_text": "5 Distritos", "check": func(s): return s.total_districts >= 5.0,
+			"text": "Con cinco solares de 4×4 ya despejados, alguien en el Consejo pregunta, por fin, cómo se llama todo esto. Nadie tiene respuesta. En el acta queda anotado, provisional: «la obra de siempre, pero cinco veces»."},
+		{"id": "c13", "tag": "Capítulo final", "title": "La marca de tiza", "icon": "✒️",
+			"req_text": "25 Distritos", "check": func(s): return s.total_districts >= 25.0,
+			"text": "En el solar original, a veinticinco ciudades de distancia, la marca de tiza sigue ahí: «Aquí empezó todo.» Nadie la borró nunca. Resulta que no hacía falta: era, desde el principio, el plano de todo lo demás."},
 	]
 
 
