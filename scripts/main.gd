@@ -132,6 +132,7 @@ func _ready() -> void:
 	Game.achievement_unlocked.connect(_on_achievement_unlocked)
 	Game.milestone_reached.connect(_on_milestone_reached)
 	Game.prestiged.connect(_on_prestiged)
+	Game.city_founded.connect(_on_city_founded)
 
 	_rebuild_tower()
 	set_process(true)
@@ -161,6 +162,7 @@ func _demolish_swing() -> void:
 	var gain: float = Game.register_hit()
 	swing_t = 0.0
 	_spawn_debris(gain)
+	Audio.play_click()
 
 
 ## ---------- Recolección física: golpear suelta escombros, no dinero ----------
@@ -281,6 +283,7 @@ func _update_machine_deposit() -> void:
 	if player.global_position.distance_to(MACHINE_POS) <= DEPOSIT_RADIUS:
 		Game.add_bricks(carried_amount)
 		carried_amount = 0.0
+		Audio.play_deposit()
 
 
 ## Anima la herramienta en primera persona: un golpe corto hacia adelante y
@@ -674,11 +677,13 @@ func _refresh_ui() -> void:
 
 func _on_achievement_unlocked(ach: Dictionary) -> void:
 	print("Logro: ", ach.name)
+	Audio.play_achievement()
 
 
 func _on_milestone_reached(index: int) -> void:
 	var info: Dictionary = Data.milestone_info(index)
 	print("Piso demolido: ", info.name)
+	Audio.play_floor()
 
 
 ## Al terminar un edificio, Game.state.prestiges ya quedó incrementado (ver
@@ -689,3 +694,9 @@ func _on_prestiged(gain: float) -> void:
 	var next: Dictionary = Data.building_info(Game.state.prestiges)
 	print("💥 Demoliste: ", finished.name, " (+", gain, " planos)")
 	print("📋 Próximo contrato: ", next.icon, " ", next.name)
+	Audio.play_prestige()
+
+
+func _on_city_founded(district_name: String, gain: float) -> void:
+	print("🏙️ Distrito fundado: ", district_name, " (+", gain, " distritos)")
+	Audio.play_city()

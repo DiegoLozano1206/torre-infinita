@@ -218,7 +218,7 @@ func _render_obra() -> void:
 			"%s/u · ×%d" % [Format.fmt(each), amount],
 			Format.fmt(cost),
 			afford,
-			func(): Game.buy_generator(i, amount)
+			func(): _buy_sfx(Game.buy_generator(i, amount))
 		)
 
 
@@ -231,7 +231,7 @@ func _render_mejoras() -> void:
 	avail.sort_custom(func(a, b): return a.cost < b.cost)
 	for u in avail:
 		var afford: bool = u.cost <= Game.state.bricks
-		_row(u.icon, u.name, u.desc, Format.fmt(u.cost), afford, func(): Game.buy_upgrade(u.id))
+		_row(u.icon, u.name, u.desc, Format.fmt(u.cost), afford, func(): _buy_sfx(Game.buy_upgrade(u.id)))
 
 
 func _render_planos() -> void:
@@ -244,7 +244,7 @@ func _render_planos() -> void:
 	var floor_amount: int = _buy_amount_for(Game.floor_max_buy)
 	var floor_cost: float = Game.floor_cost(floor_amount)
 	_row("🔨", "Demoler %d piso(s)" % floor_amount, "Multiplica toda la producción", Format.fmt(floor_cost),
-		floor_cost <= Game.state.bricks, func(): Game.buy_floors(floor_amount))
+		floor_cost <= Game.state.bricks, func(): _floor_buy_sfx(Game.buy_floors(floor_amount)))
 
 	var gain: float = Game.planos_on_reset()
 	var next_building: Dictionary = Data.building_info(Game.state.prestiges + 1)
@@ -259,7 +259,7 @@ func _render_planos() -> void:
 		var afford: bool = not maxed and cost <= Game.state.planos
 		var title: String = "%s (niv. %d)" % [def.name, lvl]
 		_row(def.icon, title, def.effect.call(lvl), ("MÁX" if maxed else Format.fmt(cost) + " 📜"),
-			afford, Callable() if maxed else (func(): Game.buy_plano_upgrade(def.id)))
+			afford, Callable() if maxed else (func(): _buy_sfx(Game.buy_plano_upgrade(def.id))))
 
 
 func _render_ciudad() -> void:
@@ -281,7 +281,7 @@ func _render_ciudad() -> void:
 		var afford: bool = not maxed and cost <= Game.state.districts
 		var title: String = "%s (niv. %d)" % [def.name, lvl]
 		_row(def.icon, title, def.effect.call(lvl), ("MÁX" if maxed else Format.fmt(cost) + " 🏙️"),
-			afford, Callable() if maxed else (func(): Game.buy_district_upgrade(def.id)))
+			afford, Callable() if maxed else (func(): _buy_sfx(Game.buy_district_upgrade(def.id))))
 
 
 func _render_logros() -> void:
@@ -332,6 +332,27 @@ func _render_ajustes() -> void:
 		b.pressed.connect(func(): Game.state.buy_amount = opt)
 		row.add_child(b)
 
+	_section_label("Sonido")
+	_toggle_row("Efectos de sonido", true, Game.state.sfx_enabled,
+		func(v): Audio.set_sfx(v))
+	_toggle_row("Música ambiente", true, Game.state.music_enabled,
+		func(v): Audio.set_music(v))
+	var vol_row := HBoxContainer.new()
+	content.add_child(vol_row)
+	var vol_label := Label.new()
+	vol_label.text = "Volumen"
+	vol_label.add_theme_font_size_override("font_size", 12)
+	vol_label.custom_minimum_size = Vector2(70, 0)
+	vol_row.add_child(vol_label)
+	var vol_slider := HSlider.new()
+	vol_slider.min_value = 0.0
+	vol_slider.max_value = 1.0
+	vol_slider.step = 0.05
+	vol_slider.value = Game.state.audio_volume
+	vol_slider.custom_minimum_size = Vector2(PANEL_WIDTH - 110, 0)
+	vol_slider.value_changed.connect(func(v: float): Audio.set_volume(v))
+	vol_row.add_child(vol_slider)
+
 	_section_label("Automatización (requiere mejoras del taller)")
 	_toggle_row("Capataz (minions)", Game.plano_lvl("capataz") > 0, Game.state.auto_gen,
 		func(v): Game.state.auto_gen = v)
@@ -375,3 +396,16 @@ func _buy_amount_for(max_fn: Callable) -> int:
 	if typeof(Game.state.buy_amount) == TYPE_STRING and Game.state.buy_amount == "max":
 		return max(1, int(max_fn.call()))
 	return int(Game.state.buy_amount)
+
+
+## Un `if` no entra en un lambda de una sola línea en GDScript (a diferencia
+## de JS), así que el sonido de compra se resuelve acá en vez de inline en
+## cada fila — mismos callbacks `func(): _buy_sfx(Game.buy_x(...))` de arriba.
+func _buy_sfx(ok: bool) -> void:
+	if ok:
+		Audio.play_buy()
+
+
+func _floor_buy_sfx(ok: bool) -> void:
+	if ok:
+		Audio.play_floor()
