@@ -78,6 +78,7 @@
       <button class="tab" data-tab="mejoras">Mejoras <span class="badge" id="badge-upgrades"></span></button>
       <button class="tab" data-tab="planos">Planos</button>
       <button class="tab" data-tab="logros">Logros</button>
+      <button class="tab" data-tab="stats" title="Estadísticas">📊</button>
       <button class="tab" data-tab="ajustes">⚙</button>
     </nav>
 
@@ -146,6 +147,26 @@
         <div id="achievement-list" class="ach-grid"></div>
       </div>
 
+      <!-- Estadísticas -->
+      <div class="tab-pane" id="pane-stats">
+        <div class="card">
+          <h3>Resumen en vivo</h3>
+          <div id="stats-summary" class="stats-grid"></div>
+        </div>
+        <div class="card">
+          <h3>Historial de producción (últimos 2 min)</h3>
+          <div id="stats-sparkline"></div>
+        </div>
+        <div class="card">
+          <h3>Producción por constructor</h3>
+          <div id="stats-breakdown" class="bar-list"></div>
+        </div>
+        <div class="card">
+          <h3>Desglose de multiplicadores</h3>
+          <div id="stats-mults"></div>
+        </div>
+      </div>
+
       <!-- Ajustes -->
       <div class="tab-pane" id="pane-ajustes">
         <div class="card">
@@ -200,5 +221,6 @@
 <script src="js/main.js"></script>
 <script src="js/features/events.js"></script>
 <script src="js/features/audio.js"></script>
+<script src="js/features/stats.js"></script>
 </body>
 </html>
