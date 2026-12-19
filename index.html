@@ -92,6 +92,7 @@
       <button class="tab" role="tab" data-tab="planos">Planos</button>
       <button class="tab" role="tab" data-tab="logros">Logros</button>
       <button class="tab" role="tab" data-tab="stats" title="Estadísticas" aria-label="Estadísticas">📊</button>
+      <button class="tab" role="tab" data-tab="story" title="Crónica de la Obra" aria-label="Crónica de la Obra">📖 <span class="badge" id="badge-story"></span></button>
       <button class="tab" role="tab" data-tab="ajustes" title="Ajustes" aria-label="Ajustes">⚙</button>
     </nav>
 
@@ -180,6 +181,12 @@
         </div>
       </div>
 
+      <!-- Crónica -->
+      <div class="tab-pane" id="pane-story">
+        <p class="muted pane-intro">La historia del solar de 4×4 y el misterio de la cláusula 14-B. <span id="story-progress"></span></p>
+        <div id="story-list" class="list"></div>
+      </div>
+
       <!-- Ajustes -->
       <div class="tab-pane" id="pane-ajustes">
         <div class="card">
@@ -235,5 +242,6 @@
 <script src="js/features/events.js"></script>
 <script src="js/features/audio.js"></script>
 <script src="js/features/stats.js"></script>
+<script src="js/features/story.js"></script>
 </body>
 </html>

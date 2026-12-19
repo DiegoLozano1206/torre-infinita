@@ -875,6 +875,42 @@ h1, h2, h3, h4 { margin: 0; font-weight: 650; }
 }
 .mult-total b { color: var(--gold) !important; font-size: 14px; }
 
+/* ===================== CRÓNICA (HISTORIA) ===================== */
+
+.story-card {
+  padding: 11px 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.story-card.unread { border-color: rgba(242,193,78,.55); background: rgba(242,193,78,.05); }
+.story-card.locked { opacity: .5; }
+.story-head {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  gap: 9px;
+  align-items: center;
+}
+.story-icon {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  background: #121a24;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.story-tag { font-size: 10px; text-transform: uppercase; letter-spacing: .7px; color: var(--gold); }
+.story-title { font-size: 13.5px; font-weight: 700; color: var(--text); }
+.story-req { font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.story-body {
+  margin: 9px 0 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: #cfd8e3;
+}
+
 /* ===================== ACCESIBILIDAD Y RESPONSIVE ===================== */
 
 button:focus-visible,
