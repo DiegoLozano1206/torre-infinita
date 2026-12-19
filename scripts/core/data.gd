@@ -31,6 +31,12 @@ const CONF: Dictionary = {
 	"click_from_bps": 0.03,
 	"offline_base_hours": 4.0,
 	"offline_rate": 0.75,
+	# Ciclo de recolección física (pedido de Diego, estilo Moon Sweepers):
+	# cada golpe suelta escombros físicos que hay que juntar y llevar a la
+	# máquina — no se depositan solos. La capacidad arranca chica a propósito
+	# ("que no sea tan fácil desde el principio") y se agranda con las
+	# mejoras "kind":"carry" de GLOBAL_UPGRADES (Game.carry_capacity()).
+	"base_carry_capacity": 15.0,
 	# Meta-prestigio "Ciudad"
 	"city_min_planos": 500.0,
 	"city_div": 100.0,
@@ -86,6 +92,13 @@ const GLOBAL_UPGRADES: Array[Dictionary] = [
 	{"id": "g_ascensor", "name": "Montacargas de Escombros", "icon": "🛗", "desc": "+1% de producción por cada piso demolido.", "cost": 2e6, "kind": "floor", "value": 0.01, "unlock_min_floors": 15},
 	{"id": "g_mirador", "name": "Radar de Profundidad", "icon": "🔭", "desc": "+1% de producción por cada piso demolido.", "cost": 5e9, "kind": "floor", "value": 0.01, "unlock_min_floors": 60},
 	{"id": "g_satelite", "name": "Sensor Sísmico", "icon": "📡", "desc": "+2% de producción por cada piso demolido.", "cost": 3e13, "kind": "floor", "value": 0.02, "unlock_min_floors": 120},
+	# Capacidad de carga (ver CONF.base_carry_capacity): cuánto podés juntar
+	# antes de tener que ir a vaciarlo en la máquina. Multiplicativo, mismo
+	# patrón que "kind":"all" pero aplicado en Game.carry_capacity().
+	{"id": "g_cubo1", "name": "Cubo de Carga I", "icon": "🪣", "desc": "Multiplica ×4 cuánto podés cargar antes de ir a la máquina.", "cost": 60.0, "kind": "carry", "value": 4.0, "unlock_min_clicks": 5},
+	{"id": "g_cubo2", "name": "Cubo de Carga II", "icon": "🧺", "desc": "Multiplica ×5 cuánto podés cargar antes de ir a la máquina.", "cost": 1500.0, "kind": "carry", "value": 5.0, "unlock_min_bricks": 2000.0},
+	{"id": "g_cubo3", "name": "Carretilla de Obra", "icon": "🛒", "desc": "Multiplica ×6 cuánto podés cargar antes de ir a la máquina.", "cost": 8e4, "kind": "carry", "value": 6.0, "unlock_min_bricks": 1e5},
+	{"id": "g_cubo4", "name": "Contenedor Industrial", "icon": "📦", "desc": "Multiplica ×8 cuánto podés cargar antes de ir a la máquina.", "cost": 6e7, "kind": "carry", "value": 8.0, "unlock_min_bricks": 1e8},
 ]
 
 ## ---------- Mejoras de planos (permanentes) ----------

@@ -168,6 +168,18 @@ func upgrade_global_mult() -> float:
 	return m
 
 
+## Cuánto podés juntar (ver register_hit() en main.gd) antes de que la
+## máquina te quede obligatoria: base chica a propósito + "Cubo de Carga"
+## ("kind":"carry" en Data.GLOBAL_UPGRADES), mismo patrón que upgrade_global_
+## mult() para "kind":"all".
+func carry_capacity() -> float:
+	var cap: float = Data.CONF.base_carry_capacity
+	for u in Data.UPGRADES:
+		if u.kind == "carry" and state.upgrades.get(u.id, false):
+			cap *= u.value
+	return cap
+
+
 func cimientos_mult() -> float:
 	return pow(1.5, plano_lvl("cimientos"))
 
@@ -254,6 +266,19 @@ func click_value() -> float:
 func do_click() -> float:
 	var gain: float = click_value()
 	add_bricks(gain)
+	state.clicks += 1
+	return gain
+
+
+## Como do_click(), pero NO deposita los escombros todavía — los deja para
+## que una capa de juego los convierta en un pickup físico que el jugador
+## tiene que llevar a la máquina (ver main.gd _spawn_debris/_update_machine_
+## deposit). Cuenta igual para el contador de golpes/logros; usar add_bricks()
+## cuando el jugador los deposite de verdad. do_click() sigue existiendo tal
+## cual para quien no necesite el paso físico (p.ej. test_game_runner.gd, que
+## simula la curva de balance sin jugar la parte física).
+func register_hit() -> float:
+	var gain: float = click_value()
 	state.clicks += 1
 	return gain
 

@@ -19,6 +19,19 @@ extends Node3D
 ## pelearse por el mouse). Click izquierdo (o el botón "¡Demoler!") = golpe.
 ## WASD/flechas mueven relativo a hacia dónde mirás (ver scripts/player.gd).
 ##
+## Ciclo de recolección (pedido de Diego, estilo Moon Sweepers): un golpe NO
+## deposita escombros directo — suelta un pedazo físico (RigidBody3D, cae y
+## rebota de verdad) que hay que juntar caminando encima y llevar a la
+## máquina para recién ahí volverse dinero de verdad. La capacidad de carga
+## (Game.carry_capacity()) arranca chica a propósito y crece con las mejoras
+## "Cubo de Carga"/"Carretilla"/"Contenedor" del taller — ver
+## _spawn_debris/_update_debris_pickup/_update_machine_deposit más abajo.
+## A propósito NO se simula el colapso estructural del edificio en sí (sería
+## carísimo en rendimiento a la escala de un incremental, y no tiene con qué
+## enganchar offline progress / autocompradores que avanzan miles de pisos
+## de una) — solo lo suelto, que nunca es más de MAX_DEBRIS piezas a la vez,
+## tiene física real.
+##
 ## Construido por código (no a mano en el .tscn) para evitar errores de
 ## formato en recursos anidados (Environment/Sky) sin usar el editor.
 ## La UI es un overlay 2D clásico de los idle games en 3D — el mundo es 3D,
@@ -72,11 +85,30 @@ var tool_tier: int = -1
 const SWING_DURATION: float = 0.16
 var swing_t: float = -1.0  # -1.0 = quieto; 0..SWING_DURATION = golpeando
 
+## Ciclo de recolección física (pedido de Diego, estilo Moon Sweepers): un
+## golpe YA NO deposita escombros directo — register_hit() devuelve el valor
+## pero no lo suma a Game.state.bricks; eso queda en un pickup físico que hay
+## que juntar (acercarse camina) y llevar a la máquina (_setup_machine) para
+## recién ahí depositar de verdad con Game.add_bricks(). La capacidad de
+## carga (Game.carry_capacity()) arranca chica para que no sea trivial desde
+## el arranque, y crece con las mejoras "Cubo de Carga" del taller.
+const PICKUP_RADIUS: float = 1.1
+const DEPOSIT_RADIUS: float = 1.8
+const MAX_DEBRIS: int = 20
+const MACHINE_POS: Vector3 = Vector3(6.2, 0.0, 2.4)
+
+var debris_root: Node3D
+var debris_pieces: Array[Node3D] = []
+var carried_amount: float = 0.0
+var machine_root: Node3D
+var machine_slot_mat: StandardMaterial3D
+
 var ui_building: Label
 var ui_bricks: Label
 var ui_bps: Label
 var ui_floors: Label
 var ui_mult: Label
+var ui_carried: Label
 
 
 func _ready() -> void:
@@ -88,8 +120,13 @@ func _ready() -> void:
 	tower_root.name = "TowerRoot"
 	add_child(tower_root)
 
+	debris_root = Node3D.new()
+	debris_root.name = "DebrisRoot"
+	add_child(debris_root)
+
 	_setup_player()
 	_setup_demolition_rig()
+	_setup_machine()
 	_setup_ui()
 
 	Game.achievement_unlocked.connect(_on_achievement_unlocked)
@@ -107,6 +144,8 @@ func _process(delta: float) -> void:
 	_update_demolition_rig()
 	_update_tool_swing(delta)
 	_update_tool_tier()
+	_update_debris_pickup()
+	_update_machine_deposit()
 	_refresh_ui()
 
 
@@ -119,8 +158,129 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _demolish_swing() -> void:
-	Game.do_click()
+	var gain: float = Game.register_hit()
 	swing_t = 0.0
+	_spawn_debris(gain)
+
+
+## ---------- Recolección física: golpear suelta escombros, no dinero ----------
+
+## Crea un pedazo de escombro FÍSICO de verdad (RigidBody3D: cae y rebota con
+## gravedad real contra el piso, que ya tiene colisión) con el valor de un
+## golpe, cerca de la base del edificio. No toca Game.state — el valor recién
+## se vuelve dinero de verdad cuando se deposita en la máquina (ver
+## _update_machine_deposit). A propósito NO se simula el colapso del
+## edificio en sí (ver nota en el header del archivo): acá solo physiquea lo
+## suelto, que es barato porque nunca hay más de MAX_DEBRIS piezas a la vez.
+func _spawn_debris(value: float) -> void:
+	if debris_pieces.size() >= MAX_DEBRIS:
+		# Se amontonó demasiado: el pedazo más viejo se recoge solo en vez de
+		# perderse (nadie pierde escombros por no dar abasto a juntarlos).
+		_collect_debris(debris_pieces[0])
+
+	var piece := RigidBody3D.new()
+	piece.set_meta("value", value)
+	piece.position = Vector3(
+		randf_range(-0.8, 0.8), 2.0, randf_range(-0.8, 0.8)
+	)
+	piece.mass = 1.0
+	piece.linear_damp = 0.3
+	piece.angular_damp = 0.4
+
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.3, 0.3, 0.3)
+	collision.shape = shape
+	piece.add_child(collision)
+
+	var mesh_inst := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(0.3, 0.3, 0.3)
+	var mat := StandardMaterial3D.new()
+	var band: Dictionary = BUILDING_BANDS[_band_for(Game.state.prestiges)]
+	mat.albedo_color = Color.from_hsv(randf_range(band.hue[0], band.hue[1]), band.sat, band.val * 0.7)
+	mesh_inst.mesh = box
+	mesh_inst.set_surface_override_material(0, mat)
+	piece.add_child(mesh_inst)
+
+	debris_root.add_child(piece)
+	debris_pieces.append(piece)
+
+	# Empujón aleatorio al caer, como si saliera disparado del golpe —
+	# después de esto es pura física del motor, no animación a mano.
+	piece.linear_velocity = Vector3(randf_range(-1.5, 1.5), randf_range(1.0, 2.5), randf_range(-1.5, 1.5))
+	piece.angular_velocity = Vector3(randf_range(-6.0, 6.0), randf_range(-6.0, 6.0), randf_range(-6.0, 6.0))
+
+
+func _collect_debris(piece: Node3D) -> void:
+	carried_amount += float(piece.get_meta("value"))
+	debris_pieces.erase(piece)
+	piece.queue_free()
+
+
+## Recolección por cercanía (sin Area3D con señales: más simple y
+## determinístico para testear). Solo junta si entra en la capacidad —
+## si estás lleno, el pedazo se queda tirado hasta que vayas a la máquina.
+func _update_debris_pickup() -> void:
+	if not player or debris_pieces.is_empty():
+		return
+	var cap: float = Game.carry_capacity()
+	var i: int = debris_pieces.size() - 1
+	while i >= 0:
+		var piece: Node3D = debris_pieces[i]
+		if carried_amount >= cap:
+			break  # lleno: ni se molesta en chequear distancia
+		if player.global_position.distance_to(piece.global_position) <= PICKUP_RADIUS:
+			_collect_debris(piece)
+		i -= 1
+
+
+## ---------- Máquina: convierte lo cargado en dinero de verdad ----------
+
+## Prop simple (cuerpo + tolva) donde se vacía lo recolectado. Primitivas,
+## igual que el resto — Antigravity la puede rehacer con assets reales.
+func _setup_machine() -> void:
+	machine_root = Node3D.new()
+	machine_root.name = "Machine"
+	machine_root.position = MACHINE_POS
+	add_child(machine_root)
+
+	var body := MeshInstance3D.new()
+	var body_mesh := BoxMesh.new()
+	body_mesh.size = Vector3(1.6, 1.4, 1.4)
+	var body_mat := StandardMaterial3D.new()
+	body_mat.albedo_color = Color(0.35, 0.4, 0.45)
+	body_mat.metallic = 0.3
+	body.mesh = body_mesh
+	body.set_surface_override_material(0, body_mat)
+	body.position = Vector3(0.0, 0.7, 0.0)
+	machine_root.add_child(body)
+
+	var slot := MeshInstance3D.new()
+	var slot_mesh := BoxMesh.new()
+	slot_mesh.size = Vector3(0.9, 0.15, 0.9)
+	machine_slot_mat = StandardMaterial3D.new()
+	machine_slot_mat.albedo_color = Color(0.15, 0.15, 0.17)
+	machine_slot_mat.emission_enabled = true
+	machine_slot_mat.emission = Color(0.3, 0.9, 0.5)
+	machine_slot_mat.emission_energy_multiplier = 0.0  # se prende cuando hay algo que depositar
+	slot.mesh = slot_mesh
+	slot.set_surface_override_material(0, machine_slot_mat)
+	slot.position = Vector3(0.0, 1.42, 0.0)
+	machine_root.add_child(slot)
+
+
+## Depositar es automático con solo acercarse (sin tecla) — mismo criterio de
+## "simple, sin apuntar" que el resto de la interacción del juego. El brillo
+## de la tolva avisa cuándo hay algo cargado para llevar.
+func _update_machine_deposit() -> void:
+	if machine_slot_mat:
+		machine_slot_mat.emission_energy_multiplier = 1.2 if carried_amount > 0.0 else 0.0
+	if not player or carried_amount <= 0.0:
+		return
+	if player.global_position.distance_to(MACHINE_POS) <= DEPOSIT_RADIUS:
+		Game.add_bricks(carried_amount)
+		carried_amount = 0.0
 
 
 ## Anima la herramienta en primera persona: un golpe corto hacia adelante y
@@ -459,6 +619,7 @@ func _setup_ui() -> void:
 	ui_bps = _make_label(top, "0 /s")
 	ui_floors = _make_label(top, "Pisos demolidos: 0")
 	ui_mult = _make_label(top, "×1")
+	ui_carried = _make_label(top, "🪣 Cargando: 0 / 0")
 
 	# El botón de golpear es la única acción rápida que queda acá abajo —
 	# comprar minions/pisos/mejoras ahora vive en el panel lateral derecho
@@ -500,6 +661,13 @@ func _refresh_ui() -> void:
 
 	var building: Dictionary = Data.building_info(Game.state.prestiges)
 	ui_building.text = "%s %s" % [building.icon, building.name]
+
+	var cap: float = Game.carry_capacity()
+	var full: bool = carried_amount >= cap
+	ui_carried.text = "🪣 Cargando: %s / %s%s" % [
+		Format.fmt(carried_amount), Format.fmt(cap), "  ¡llevalo a la máquina! 🏭" if full else ""
+	]
+	ui_carried.add_theme_color_override("font_color", Color(1.0, 0.65, 0.3) if full else Color.WHITE)
 
 
 ## ---------- Señales del motor (reemplazan al toast() de la versión web) ----------

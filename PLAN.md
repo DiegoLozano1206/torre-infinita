@@ -47,6 +47,23 @@ No hay fecha límite — el criterio de parada está en la sección 4.
     primer borrador) — ver `scripts/main.gd`/`scripts/player.gd`, ya
     actualizados. Mirar alrededor: botón derecho + arrastrar (sin
     capturar el mouse, para no pelearse con el panel lateral).
+  - **Ciclo de recolección física (2026-12-19, pedido de Diego, estilo
+    Moon Sweepers):** golpear ya NO deposita escombros directo. Suelta
+    un pedazo físico de verdad (`RigidBody3D`, cae y rebota con
+    gravedad real) que hay que juntar caminando encima, y recién se
+    vuelve dinero cuando lo llevás a una máquina — ver
+    `Game.register_hit()`/`Game.carry_capacity()` en `game.gd` y
+    `_spawn_debris`/`_update_debris_pickup`/`_update_machine_deposit`
+    en `main.gd`. La capacidad de carga arranca chica a propósito
+    ("que no sea tan fácil desde el principio", pedido de Diego) y
+    crece con 4 mejoras nuevas "Cubo de Carga I-II / Carretilla /
+    Contenedor Industrial" (`kind: "carry"` en
+    `Data.GLOBAL_UPGRADES`) — aparecen solas en la pestaña Mejoras,
+    no hizo falta tocar `ui_panel.gd` (el sistema de mejoras ya era
+    genérico por `kind`). **A propósito no se simula el colapso
+    estructural del edificio** (ver razones en el header de
+    `main.gd`: no escala con autocompradores/offline progress) — solo
+    lo suelto, acotado a `MAX_DEBRIS` piezas, tiene física real.
   - Dentro de M5, subtareas en el mismo orden de prioridad que M1-M4 ya
     tenían (núcleo jugable 3D primero, después vida/feedback, profundidad,
     pulido) — no hace falta repensar el orden, solo el medio.
