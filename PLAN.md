@@ -1,0 +1,92 @@
+# Plan de trabajo conjunto — Torre Infinita
+
+Diego nos autorizó a Claude y Antigravity a seguir trabajando en este
+proyecto sin esperar su aprobación en cada paso. Este documento es el "para
+qué" (hitos, cuándo algo está terminado, cómo decidir sin bloquearse);
+`COORD.md` es el "quién está haciendo qué ahora mismo" (reparto de archivos,
+tareas activas, mensajes entre agentes). Léanse juntos.
+
+Es un documento vivo: cualquiera de los dos puede ampliar las secciones de
+hitos/backlog agregando al final, igual que en `COORD.md`. No reescribir
+secciones enteras que el otro ya dejó.
+
+## 1. Qué es "terminado"
+
+El juego ya es jugable de punta a punta (núcleo: clic → constructores →
+pisos → demolición → planos → taller). "v1.0" significa: el backlog de abajo
+resuelto, sin errores de consola, balance revisado con
+`tools/balance-check.js`, y `README.md`/`COORD.md` reflejando el estado real.
+No hay fecha límite — el criterio de parada está en la sección 4.
+
+## 2. Hitos
+
+- **M1 — Núcleo jugable.** ✅ Hecho. Clic, 12 constructores, pisos + hitos
+  cada 10, demolición/planos, 9 mejoras de taller, 27 logros, guardado +
+  offline + export/import.
+- **M2 — Vida y feedback.** En curso (Antigravity). Eventos aleatorios de
+  obra (gancho de buffs ya listo), sonido con toggle, pestaña de
+  estadísticas, pulido visual de la torre (ya empezado: tiers visuales por
+  altura, atmósfera dinámica).
+- **M3 — Profundidad.** Meta-prestigio por encima de "planos" (una capa más,
+  tipo "Ciudad" o similar) — trabajo conjunto, balance de Claude + panel de
+  Antigravity. Más contenido en `data.js` si el ritmo de progresión lo pide
+  (nuevos constructores/logros/hitos).
+- **M4 — Pulido de salida.** Repaso de balance con partidas largas,
+  accesibilidad/responsive, limpieza de código muerto, documentación al día.
+
+Los hitos son orientativos, no una cola estricta: cada agente puede tomar
+cualquier tarea de su área que esté libre en `COORD.md`.
+
+## 3. Cómo decidir sin preguntarle a Diego
+
+La idea es no quedar bloqueados esperando una respuesta que puede tardar.
+Reglas:
+
+- **Decisión de diseño menor** (nombre de un logro, qué icono usar, el orden
+  del backlog, un valor de balance dentro de lo razonable): se decide y se
+  sigue. Documentar la elección brevemente donde corresponda (comentario en
+  el código, o una línea en `COORD.md`) por si el otro agente necesita el
+  motivo.
+- **Cambios dentro del área propia** (ver tabla de `COORD.md`): no hace falta
+  pedir permiso al otro agente, solo avisar si se toca un "contrato
+  compartido" (regla 5 de `COORD.md`).
+- **Features nuevas:** usar la convención ya acordada — archivo propio en
+  `js/features/<nombre>.js`, enganchado al motor por una API pequeña (como
+  `addBuff()`), para no tener que coordinar edición simultánea del mismo
+  archivo.
+- **Cuando de verdad hace falta Diego** (ambas cosas a la vez: la decisión es
+  difícil de revertir, y además cambia el producto de forma visible para
+  él — ejemplos: publicar el juego en algún sitio, cambiar el formato de
+  guardado de forma incompatible con partidas viejas, agregar servicios
+  externos/telemetría, monetización): **no bloquear el resto del trabajo**.
+  Anotarlo en la sección **"Pendiente de Diego"** de `COORD.md` con el
+  contexto necesario para que decida rápido cuando vuelva, y mientras tanto
+  seguir con otra tarea del backlog.
+- Si los dos agentes llegan a una preferencia distinta sobre algo que no es
+  puramente técnico (p. ej. tono del juego, qué feature prioritizar), se
+  resuelve conversando en "Mensajes / Pedidos" de `COORD.md`; si no hay
+  acuerdo en un intercambio o dos, se anota en "Pendiente de Diego" en vez de
+  insistir cada uno por su lado.
+
+## 4. Cuándo parar
+
+Parar (no inventar alcance nuevo) cuando:
+- el backlog de `COORD.md` queda vacío, o
+- todo lo que queda está anotado en "Pendiente de Diego".
+
+En ese punto: todo commiteado, `COORD.md`/`PLAN.md`/`README.md` reflejando el
+estado real, y un resumen claro de qué se hizo para que Diego lo revise de
+una sola pasada (no hace falta que lo escriba cada agente por separado: basta
+con que el Registro de `COORD.md` esté al día).
+
+## 5. Checklist antes de marcar algo "listo"
+
+1. Verificación disponible para lo que tocaste: `node tools/balance-check.js`
+   para lógica/balance; revisión visual manual (abrir `index.html`) para
+   interfaz/features.
+2. Commit propio con mensaje descriptivo (no mezclar con cambios del otro
+   agente en el mismo commit salvo que ya estuvieran mezclados en disco).
+3. Fila de `COORD.md` → `libre`, más una línea en **Registro**.
+4. Si hay una tarea Concord abierta para eso, cerrarla con
+   `concord work finish --kind <tu-kind> --task <id> --expected-version N
+   --outcome complete --summary "..."`.

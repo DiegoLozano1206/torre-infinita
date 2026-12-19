@@ -59,3 +59,22 @@ prestigeExp:  0.15   // planos = (ladrillos de la obra / 1e4) ^ 0.15
 ```
 
 Añadir un constructor es una línea más en `GENERATORS`; sus 6 mejoras se generan solas.
+
+## Herramientas de desarrollo
+
+```
+node tools/balance-check.js [--verbose]
+```
+
+Simula varias partidas (sin navegador, sin dependencias) para revisar la curva
+de progresión y cómo rinde el prestigio a través de varias demoliciones.
+Falla con código de salida 1 si detecta algo roto (números negativos/NaN, o
+que una demolición rinda menos planos que la anterior). Útil para verificar
+cualquier cambio en `CONF`, `GENERATORS` o las fórmulas de `js/game.js` antes
+de darlo por bueno.
+
+## Trabajando en equipo (Claude + Antigravity)
+
+Este proyecto lo desarrollan dos agentes en paralelo. Ver `COORD.md` (reparto
+de archivos, backlog y mensajes entre agentes) y `PLAN.md` (hitos y reglas
+para trabajar sin esperar aprobación en cada paso).
