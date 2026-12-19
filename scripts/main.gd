@@ -17,18 +17,42 @@ extends Node3D
 ## El panel lateral con pestañas (Obra/Mejoras/Planos/Ciudad/Logros/Ajustes)
 ## vive en scripts/ui_panel.gd.
 ##
+## Variedad por edificio: Data.BUILDING_NAMES tiene 26 entradas agrupadas en
+## "familias" (casas, comercial/industrial, oficinas/rascacielos, sci-fi,
+## cósmico, + la Torre Infinita en bucle) — BUILDING_BANDS de acá abajo les
+## da una paleta y proporción distinta (ancho, alto por piso, color) para
+## que de verdad se sientan edificios distintos y no la misma torre repintada.
+##
 ## Pendiente (ver COORD.md / PLAN.md): assets de Kenney.nl en vez de
-## primitivas, siluetas distintas por tipo de edificio, animaciones.
+## primitivas, animaciones del personaje, modelo real de la bola de demolición.
 
 const FLOOR_HEIGHT: float = 0.6
-const FLOOR_BASE_SIZE: float = 4.0
 const MAX_DRAWN_FLOORS: int = 120
+
+## Una entrada por familia de Data.BUILDING_NAMES (ver comentario ahí): rango
+## de índices [prestiges] que cubre, ancho de piso, multiplicador de alto de
+## piso (los edificios "más lujosos" tienen pisos más altos), y rango de tono
+## HSV + saturación/brillo/emisión para la paleta de esa familia.
+const BUILDING_BANDS: Array[Dictionary] = [
+	{"upto": 2,  "footprint": 2.6, "height_mult": 0.85, "hue": [0.07, 0.11], "sat": 0.42, "val": 0.90, "glow": 0.15}, # casas
+	{"upto": 7,  "footprint": 3.4, "height_mult": 1.00, "hue": [0.55, 0.62], "sat": 0.22, "val": 0.80, "glow": 0.18}, # comercial/industrial
+	{"upto": 13, "footprint": 2.7, "height_mult": 1.15, "hue": [0.50, 0.56], "sat": 0.35, "val": 0.86, "glow": 0.28}, # oficinas/rascacielos
+	{"upto": 19, "footprint": 2.2, "height_mult": 1.25, "hue": [0.76, 0.86], "sat": 0.50, "val": 0.86, "glow": 0.40}, # sci-fi
+	{"upto": 25, "footprint": 1.9, "height_mult": 1.35, "hue": [0.11, 0.15], "sat": 0.60, "val": 0.95, "glow": 0.55}, # cósmico
+	{"upto": -1, "footprint": 1.7, "height_mult": 1.45, "hue": [0.0, 1.0],   "sat": 0.55, "val": 1.00, "glow": 0.75}, # La Torre Infinita (en bucle)
+]
 
 var camera: Camera3D
 var tower_root: Node3D
 var floor_meshes: Array[MeshInstance3D] = []
 var drawn_floor_count: int = -1
+var drawn_band: int = -1
+var current_tower_height: float = 0.0
+var ground_mat: StandardMaterial3D
+var base_mat: StandardMaterial3D
 var player: CharacterBody3D
+var demolition_rig: Node3D
+var rig_boom: Node3D
 
 var ui_building: Label
 var ui_bricks: Label
@@ -47,6 +71,7 @@ func _ready() -> void:
 	add_child(tower_root)
 
 	_setup_player()
+	_setup_demolition_rig()
 	_setup_camera()
 	_setup_ui()
 
@@ -63,7 +88,17 @@ func _process(delta: float) -> void:
 	if Game.state.floors != drawn_floor_count:
 		_rebuild_tower()
 	_update_camera()
+	_update_demolition_rig()
 	_refresh_ui()
+
+
+## Mece el brazo de la grúa con un vaivén simple; más rápido mientras más
+## producción tengas, para que se sienta "la demolición va en serio".
+func _update_demolition_rig() -> void:
+	if not rig_boom:
+		return
+	var speed: float = clamp(0.6 + log(1.0 + Game.get_production()) * 0.08, 0.6, 2.2)
+	rig_boom.rotation.y = sin(Time.get_ticks_msec() / 1000.0 * speed) * 0.35
 
 
 ## ---------- Mundo 3D ----------
@@ -113,10 +148,10 @@ func _setup_ground() -> void:
 	mesh.top_radius = 9.0
 	mesh.bottom_radius = 10.0
 	mesh.height = 0.6
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.56, 0.44, 0.34)
-	mat.roughness = 0.9
-	mesh.material = mat
+	ground_mat = StandardMaterial3D.new()
+	ground_mat.albedo_color = Color(0.56, 0.44, 0.34)
+	ground_mat.roughness = 0.9
+	mesh.material = ground_mat
 	ground.mesh = mesh
 	ground.position = Vector3(0.0, -0.3, 0.0)
 	add_child(ground)
@@ -125,7 +160,7 @@ func _setup_ground() -> void:
 	var base := MeshInstance3D.new()
 	var base_mesh := BoxMesh.new()
 	base_mesh.size = Vector3(5.0, 0.3, 5.0)
-	var base_mat := StandardMaterial3D.new()
+	base_mat = StandardMaterial3D.new()
 	base_mat.albedo_color = Color(0.68, 0.62, 0.55)
 	base_mesh.material = base_mat
 	base.mesh = base_mesh
@@ -185,6 +220,69 @@ func _setup_player() -> void:
 	add_child(player)
 
 
+## Grúa de demolición junto al edificio: mástil + brazo + cable + bola de
+## demolición (reemplaza a la grúa con gancho de la versión web, que era de
+## construcción — acá se viene a destruir). El brazo se mece solo en
+## _process(); placeholder de primitivas, igual que el resto de la escena.
+func _setup_demolition_rig() -> void:
+	demolition_rig = Node3D.new()
+	demolition_rig.name = "DemolitionRig"
+	demolition_rig.position = Vector3(-4.2, 0.0, -1.6)
+	add_child(demolition_rig)
+
+	var mast := MeshInstance3D.new()
+	var mast_mesh := CylinderMesh.new()
+	mast_mesh.top_radius = 0.12
+	mast_mesh.bottom_radius = 0.16
+	mast_mesh.height = 6.0
+	var mast_mat := StandardMaterial3D.new()
+	mast_mat.albedo_color = Color(0.95, 0.75, 0.15)  # amarillo de obra
+	mast.mesh = mast_mesh
+	mast.set_surface_override_material(0, mast_mat)
+	mast.position = Vector3(0.0, 3.0, 0.0)
+	demolition_rig.add_child(mast)
+
+	rig_boom = Node3D.new()
+	rig_boom.position = Vector3(0.0, 5.7, 0.0)
+	demolition_rig.add_child(rig_boom)
+
+	var boom := MeshInstance3D.new()
+	var boom_mesh := CylinderMesh.new()
+	boom_mesh.top_radius = 0.1
+	boom_mesh.bottom_radius = 0.1
+	boom_mesh.height = 3.4
+	boom.mesh = boom_mesh
+	boom.set_surface_override_material(0, mast_mat)
+	boom.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	boom.position = Vector3(1.5, 0.0, 0.0)
+	rig_boom.add_child(boom)
+
+	var cable := MeshInstance3D.new()
+	var cable_mesh := CylinderMesh.new()
+	cable_mesh.top_radius = 0.02
+	cable_mesh.bottom_radius = 0.02
+	cable_mesh.height = 2.6
+	var cable_mat := StandardMaterial3D.new()
+	cable_mat.albedo_color = Color(0.15, 0.15, 0.15)
+	cable.mesh = cable_mesh
+	cable.set_surface_override_material(0, cable_mat)
+	cable.position = Vector3(2.9, -1.3, 0.0)
+	rig_boom.add_child(cable)
+
+	var ball := MeshInstance3D.new()
+	var ball_mesh := SphereMesh.new()
+	ball_mesh.radius = 0.5
+	ball_mesh.height = 1.0
+	var ball_mat := StandardMaterial3D.new()
+	ball_mat.albedo_color = Color(0.2, 0.2, 0.22)
+	ball_mat.metallic = 0.6
+	ball_mat.roughness = 0.35
+	ball.mesh = ball_mesh
+	ball.set_surface_override_material(0, ball_mat)
+	ball.position = Vector3(2.9, -2.6, 0.0)
+	rig_boom.add_child(ball)
+
+
 func _setup_camera() -> void:
 	camera = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -195,15 +293,29 @@ func _setup_camera() -> void:
 	_update_camera()
 
 
-## Cámara tipo diorama: sigue la altura de la torre con un zoom suave en vez
-## de quedar fija (una torre de 300 pisos no entraría nunca en cuadro).
+## Cámara tipo diorama: sigue la altura real de la torre (depende de la banda
+## del edificio actual, no todos tienen pisos de la misma altura) con un
+## zoom suave en vez de quedar fija (una torre de 300 pisos no entraría
+## nunca en cuadro).
 func _update_camera() -> void:
-	var h: float = Game.state.floors * FLOOR_HEIGHT
+	var h: float = current_tower_height
 	var target_y: float = h * 0.5 + 2.0
 	var target_size: float = max(12.0, h * 0.55 + 8.0)
 	camera.size = lerp(camera.size, target_size, 0.06)
 	camera.position.y = lerp(camera.position.y, target_y + 7.0, 0.06)
 	camera.look_at(Vector3(0.0, target_y, 0.0), Vector3.UP)
+
+
+## ---------- Edificio actual (banda visual según Data.building_info) ----------
+
+## Índice de BUILDING_BANDS para el edificio actual (`state.prestiges`) —
+## ver el comentario junto a BUILDING_BANDS para qué representa cada franja.
+func _band_for(prestiges: int) -> int:
+	for i in BUILDING_BANDS.size():
+		var upto: int = BUILDING_BANDS[i].upto
+		if upto < 0 or prestiges <= upto:
+			return i
+	return BUILDING_BANDS.size() - 1
 
 
 ## ---------- Torre (recrea los bloques visibles cuando cambia el conteo) ----------
@@ -213,30 +325,39 @@ func _rebuild_tower() -> void:
 		m.queue_free()
 	floor_meshes.clear()
 
+	var band_i: int = _band_for(Game.state.prestiges)
+	var band: Dictionary = BUILDING_BANDS[band_i]
+	if band_i != drawn_band:
+		drawn_band = band_i
+		var tint := Color.from_hsv(randf_range(band.hue[0], band.hue[1]), band.sat * 0.5, band.val * 0.75)
+		ground_mat.albedo_color = tint
+		base_mat.albedo_color = tint.lightened(0.15)
+
+	var floor_h: float = FLOOR_HEIGHT * band.height_mult
 	var n: int = Game.state.floors
 	drawn_floor_count = n
+	current_tower_height = n * floor_h
 	var draw_n: int = min(n, MAX_DRAWN_FLOORS)
 	var first: int = n - draw_n
 
 	for i in range(first, n):
 		var mi := MeshInstance3D.new()
 		var box := BoxMesh.new()
-		var shrink: float = max(1.4, FLOOR_BASE_SIZE - i * 0.01)
+		var shrink: float = max(band.footprint * 0.45, band.footprint - i * 0.008)
 		var is_milestone: bool = (i + 1) % int(Data.CONF.milestone_every) == 0
-		box.size = Vector3(shrink, FLOOR_HEIGHT * (1.3 if is_milestone else 1.0), shrink)
+		box.size = Vector3(shrink, floor_h * (1.3 if is_milestone else 1.0), shrink)
 		mi.mesh = box
 
 		var mat := StandardMaterial3D.new()
-		var tier: int = i / 10
-		var hue: float = fmod(tier * 0.09, 1.0)
-		mat.albedo_color = Color.from_hsv(hue, 0.38, 0.92 if is_milestone else 0.82)
+		var hue: float = lerp(band.hue[0], band.hue[1], fmod(i * 0.07, 1.0))
+		mat.albedo_color = Color.from_hsv(hue, band.sat, min(1.0, band.val * (1.1 if is_milestone else 1.0)))
 		if is_milestone:
 			mat.emission_enabled = true
-			mat.emission = Color.from_hsv(hue, 0.5, 1.0)
-			mat.emission_energy_multiplier = 0.25
+			mat.emission = Color.from_hsv(hue, band.sat * 0.8, 1.0)
+			mat.emission_energy_multiplier = band.glow
 		mi.set_surface_override_material(0, mat)
 
-		mi.position = Vector3(0.0, i * FLOOR_HEIGHT + FLOOR_HEIGHT * 0.5, 0.0)
+		mi.position = Vector3(0.0, i * floor_h + floor_h * 0.5, 0.0)
 		tower_root.add_child(mi)
 		floor_meshes.append(mi)
 
