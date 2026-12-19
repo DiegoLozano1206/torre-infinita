@@ -47,6 +47,16 @@ No hay fecha límite — el criterio de parada está en la sección 4.
     primer borrador) — ver `scripts/main.gd`/`scripts/player.gd`, ya
     actualizados. Mirar alrededor: botón derecho + arrastrar (sin
     capturar el mouse, para no pelearse con el panel lateral).
+  - **Destrucción visual de verdad (2026-12-19, pedido de Diego):**
+    "no solo dar click y que aparezcan los bloques" — ahora el
+    escombro de cada golpe sale de la punta real del edificio (no de
+    un punto fijo en el aire), cada golpe sacude un poco la cámara, y
+    cuando se completa un piso (por golpe, compra manual o
+    autocomprador, da igual la causa) explota de verdad en cascotes
+    físicos (`RigidBody3D` con impulso, se autodestruyen solos) en vez
+    de aparecer en silencio. Los últimos pisos dibujados también
+    "crecen" desde chico en vez de aparecer de golpe. Cero cambios de
+    economía/balance — es pura capa visual sobre lo que ya existía.
   - **Mapa de ciudad + bloqueo por herramienta (2026-12-19, pedido de
     Diego):** se ven varios edificios a la vez (los de atrás ya
     demolidos, los de adelante en cola), y cada uno pide un nivel de

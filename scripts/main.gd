@@ -83,12 +83,26 @@ var demolition_rig: Node3D
 var rig_boom: Node3D
 
 ## Primera persona: cámara + herramienta en mano, ver _setup_player().
+var head: Node3D
+var camera: Camera3D
 var tool_viewmodel: Node3D
 var tool_head_shape: BoxMesh
 var tool_head_mat: StandardMaterial3D
 var tool_tier: int = -1
 const SWING_DURATION: float = 0.16
 var swing_t: float = -1.0  # -1.0 = quieto; 0..SWING_DURATION = golpeando
+
+## Sacudida de cámara al golpear/derrumbar (pedido de Diego: que la
+## destrucción se SIENTA, no solo "click y aparecen bloques").
+var shake_t: float = -1.0
+var shake_mag: float = 0.0
+const SHAKE_DURATION: float = 0.18
+
+## Pisos recién agregados: crecen desde chico en vez de aparecer de golpe
+## (ver _rebuild_tower). Puramente cosmético, no afecta Game.state.
+var growing_meshes: Array[MeshInstance3D] = []
+var growing_t: float = 0.0
+const GROW_DURATION: float = 0.18
 
 ## Ciclo de recolección física (pedido de Diego, estilo Moon Sweepers): un
 ## golpe YA NO deposita escombros directo — register_hit() devuelve el valor
@@ -163,7 +177,9 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	Game.tick(delta)
 	if Game.state.floors != drawn_floor_count:
+		var old_n: int = drawn_floor_count
 		_rebuild_tower()
+		_maybe_floor_collapse_fx(old_n, Game.state.floors)
 	if Game.state.prestiges != drawn_map_prestiges:
 		_rebuild_city_map()
 		drawn_map_prestiges = Game.state.prestiges
@@ -173,6 +189,8 @@ func _process(delta: float) -> void:
 	_update_debris_pickup()
 	_update_machine_deposit()
 	_update_locked_hint(delta)
+	_update_camera_shake(delta)
+	_update_growing_meshes(delta)
 	_refresh_ui()
 
 
@@ -199,7 +217,29 @@ func _demolish_swing() -> void:
 	var gain: float = Game.register_hit()
 	swing_t = 0.0
 	_spawn_debris(gain)
+	_punch_camera(1.0)
 	Audio.play_click()
+
+
+## ---------- Sacudida de cámara (golpe conecta / piso se derrumba) ----------
+
+func _punch_camera(mag: float) -> void:
+	shake_t = 0.0
+	shake_mag = mag
+
+
+func _update_camera_shake(delta: float) -> void:
+	if shake_t < 0.0 or not camera:
+		return
+	shake_t += delta
+	if shake_t >= SHAKE_DURATION:
+		shake_t = -1.0
+		camera.position = Vector3.ZERO
+		camera.rotation = Vector3.ZERO
+		return
+	var k: float = 1.0 - (shake_t / SHAKE_DURATION)
+	camera.position = Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), 0.0) * 0.018 * shake_mag * k
+	camera.rotation = Vector3(randf_range(-1.0, 1.0), randf_range(-1.0, 1.0), randf_range(-1.0, 1.0)) * 0.012 * shake_mag * k
 
 
 func _show_locked_hint(tool_name: String) -> void:
@@ -232,10 +272,13 @@ func _spawn_debris(value: float) -> void:
 		# perderse (nadie pierde escombros por no dar abasto a juntarlos).
 		_collect_debris(debris_pieces[0])
 
+	# Sale de la punta del edificio que estás golpeando, no de la nada — así
+	# se ve de dónde viene de verdad (pedido de Diego: destrucción visible).
+	var impact_y: float = max(1.0, current_tower_height - 0.3)
 	var piece := RigidBody3D.new()
 	piece.set_meta("value", value)
 	piece.position = Vector3(
-		randf_range(-0.8, 0.8), 2.0, randf_range(-0.8, 0.8)
+		randf_range(-0.8, 0.8), impact_y + randf_range(0.0, 0.6), randf_range(-0.8, 0.8)
 	)
 	piece.mass = 1.0
 	piece.linear_damp = 0.3
@@ -460,12 +503,12 @@ func _setup_player() -> void:
 	collision.shape = shape
 	player.add_child(collision)
 
-	var head := Node3D.new()
+	head = Node3D.new()
 	head.name = "Head"
 	head.position = Vector3(0.0, 0.6, 0.0)  # top de la cápsula (centro + mitad alto)
 	player.add_child(head)
 
-	var camera := Camera3D.new()
+	camera = Camera3D.new()
 	camera.fov = 78.0
 	camera.current = true
 	head.add_child(camera)
@@ -753,6 +796,98 @@ func _rebuild_tower() -> void:
 		mi.position = Vector3(0.0, i * floor_h + floor_h * 0.5, 0.0)
 		tower_root.add_child(mi)
 		floor_meshes.append(mi)
+
+	# Los últimos pisos dibujados "crecen" desde chico en vez de aparecer de
+	# golpe (ver _update_growing_meshes) — puro cosmético.
+	growing_meshes.clear()
+	growing_t = 0.0
+	var pop_count: int = min(3, floor_meshes.size())
+	for i in range(floor_meshes.size() - pop_count, floor_meshes.size()):
+		floor_meshes[i].scale = Vector3(0.2, 0.2, 0.2)
+		growing_meshes.append(floor_meshes[i])
+
+
+func _update_growing_meshes(delta: float) -> void:
+	if growing_meshes.is_empty():
+		return
+	growing_t += delta
+	var k: float = clamp(growing_t / GROW_DURATION, 0.0, 1.0)
+	for m in growing_meshes:
+		if is_instance_valid(m):
+			m.scale = Vector3.ONE * lerp(0.2, 1.0, k)
+	if k >= 1.0:
+		growing_meshes.clear()
+
+
+## ---------- Derrumbe: explosión de cascotes cuando se termina un piso ----------
+
+## Se llama cada vez que Game.state.floors sube, sea por un golpe que
+## justo alcanzó, por la compra manual en el panel, o por el autocomprador
+## — no importa la causa, el resultado se VE como una demolición de verdad
+## en vez de que el bloque aparezca solo (pedido de Diego).
+func _maybe_floor_collapse_fx(old_n: int, new_n: int) -> void:
+	if old_n < 0:
+		return  # carga inicial de la partida, no es un golpe real
+	var delta_n: int = new_n - old_n
+	if delta_n <= 0:
+		return
+	if delta_n > 8:
+		# El autocomprador o la carga offline completaron de golpe muchos
+		# pisos: no tiene sentido animar un alud de decenas de explosiones,
+		# así que solo se festejan los últimos (igual se nota el remate).
+		delta_n = 3
+
+	var band: Dictionary = BUILDING_BANDS[_band_for(Game.state.prestiges)]
+	var floor_h: float = FLOOR_HEIGHT * band.height_mult
+	var start: int = new_n - delta_n
+	for i in range(start, new_n):
+		_burst_floor(i, floor_h)
+
+	_punch_camera(2.5)
+	Audio.play_floor()
+
+
+## Cascotes físicos reales (RigidBody3D con impulso) que explotan desde la
+## posición de un piso recién terminado y se autodestruyen solos después de
+## un rato — puramente cosmético, no entran al sistema de recolección
+## (debris_pieces)/no dan escombros, son solo la "demolición" que se ve.
+func _burst_floor(floor_index: int, floor_h: float) -> void:
+	var y: float = floor_index * floor_h + floor_h * 0.5
+	for c in range(5):
+		var rb := RigidBody3D.new()
+		rb.mass = 0.5
+		rb.linear_damp = 0.2
+		rb.position = Vector3(randf_range(-0.6, 0.6), y, randf_range(-0.6, 0.6))
+
+		var shape := BoxShape3D.new()
+		var s: float = randf_range(0.2, 0.42)
+		shape.size = Vector3(s, s, s)
+		var col := CollisionShape3D.new()
+		col.shape = shape
+		rb.add_child(col)
+
+		var mi := MeshInstance3D.new()
+		var box := BoxMesh.new()
+		box.size = shape.size
+		mi.mesh = box
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(0.5, 0.45, 0.4)
+		mi.set_surface_override_material(0, mat)
+		rb.add_child(mi)
+
+		rb.linear_velocity = Vector3(randf_range(-3.0, 3.0), randf_range(2.0, 5.0), randf_range(-3.0, 3.0))
+		rb.angular_velocity = Vector3(randf_range(-8.0, 8.0), randf_range(-8.0, 8.0), randf_range(-8.0, 8.0))
+
+		tower_root.add_child(rb)
+		_schedule_cleanup(rb, 3.0)
+
+
+func _schedule_cleanup(node: Node, seconds: float) -> void:
+	var t: SceneTreeTimer = get_tree().create_timer(seconds)
+	t.timeout.connect(func():
+		if is_instance_valid(node):
+			node.queue_free()
+	)
 
 
 ## ---------- UI (overlay 2D sobre el mundo 3D) ----------
