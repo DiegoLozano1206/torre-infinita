@@ -3,7 +3,9 @@
 Juego incremental / idle de construcción de una torre, al estilo de *Cookie Clicker*,
 *Moon Sweepers* o *Quadrillion Carrots*.
 
-**Para jugar:** abre `index.html` con doble clic. No necesita servidor ni dependencias.
+**Repo:** https://github.com/DiegoLozano1206/torre-infinita
+
+**Para jugar:** descargá o cloná el repo y abrí `index.html` con doble clic. No necesita servidor ni dependencias.
 
 ---
 
