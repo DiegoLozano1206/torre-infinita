@@ -1,7 +1,13 @@
 extends Node3D
 ## main.gd — escena principal en 3D. Primera pasada: cámara tipo diorama
 ## (estilo Moon Sweepers: baja poligonización, colores pastel, cámara fija
-## en ángulo), cielo + luz, y la torre creciendo en bloques apilados.
+## en ángulo), cielo + luz, y un edificio que se va demoliendo piso por piso
+## (lo que antes crecía, ahora desaparece de a bloques desde arriba).
+##
+## Tema: a tu personaje lo mandan a arrasar una ciudad entera. Empezás con
+## una casita de un piso; cada vez que terminás un edificio (lo que antes
+## era "demoler la torre" / prestigio) te asignan el siguiente, cada vez
+## más grande — ver Data.BUILDING_NAMES y Data.building_info().
 ##
 ## Construido por código (no a mano en el .tscn) para evitar errores de
 ## formato en recursos anidados (Environment/Sky) sin usar el editor.
@@ -21,6 +27,7 @@ var floor_meshes: Array[MeshInstance3D] = []
 var drawn_floor_count: int = -1
 var player: CharacterBody3D
 
+var ui_building: Label
 var ui_bricks: Label
 var ui_bps: Label
 var ui_floors: Label
@@ -248,20 +255,21 @@ func _setup_ui() -> void:
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(top)
 
-	ui_bricks = _make_label(top, "Ladrillos: 0")
+	ui_building = _make_label(top, "🏚️ Casita de un piso")
+	ui_bricks = _make_label(top, "Escombros: 0")
 	ui_bps = _make_label(top, "0 /s")
-	ui_floors = _make_label(top, "Pisos: 0")
+	ui_floors = _make_label(top, "Pisos demolidos: 0")
 	ui_mult = _make_label(top, "×1")
 
-	var click_btn := _make_button("🧱 Poner ladrillos", Vector2(16, -200))
+	var click_btn := _make_button("🔨 ¡Demoler!", Vector2(16, -200))
 	click_btn.pressed.connect(func(): Game.do_click())
 	root.add_child(click_btn)
 
-	ui_buy_peon = _make_button("Comprar Peón", Vector2(16, -140))
+	ui_buy_peon = _make_button("Contratar Aprendiz con mazo", Vector2(16, -140))
 	ui_buy_peon.pressed.connect(func(): Game.buy_generator(0))
 	root.add_child(ui_buy_peon)
 
-	var buy_floor_btn := _make_button("Construir piso", Vector2(16, -80))
+	var buy_floor_btn := _make_button("Demoler piso", Vector2(16, -80))
 	buy_floor_btn.pressed.connect(func(): Game.buy_floors())
 	root.add_child(buy_floor_btn)
 
@@ -287,11 +295,14 @@ func _make_button(text: String, bottom_left_offset: Vector2) -> Button:
 
 
 func _refresh_ui() -> void:
-	ui_bricks.text = "Ladrillos: %s" % Format.fmt(Game.state.bricks)
+	ui_bricks.text = "Escombros: %s" % Format.fmt(Game.state.bricks)
 	ui_bps.text = "%s /s" % Format.fmt(Game.get_production())
-	ui_floors.text = "Pisos: %d" % Game.state.floors
+	ui_floors.text = "Pisos demolidos: %d" % Game.state.floors
 	ui_mult.text = "×%s" % Format.fmt(Game.global_mult())
-	ui_buy_peon.text = "Comprar Peón (%s)" % Format.fmt(Game.gen_cost(0, 1))
+	ui_buy_peon.text = "Contratar Aprendiz con mazo (%s)" % Format.fmt(Game.gen_cost(0, 1))
+
+	var building: Dictionary = Data.building_info(Game.state.prestiges)
+	ui_building.text = "%s %s" % [building.icon, building.name]
 
 
 ## ---------- Señales del motor (reemplazan al toast() de la versión web) ----------
@@ -302,8 +313,14 @@ func _on_achievement_unlocked(ach: Dictionary) -> void:
 
 func _on_milestone_reached(index: int) -> void:
 	var info: Dictionary = Data.milestone_info(index)
-	print("Hito: ", info.name)
+	print("Piso demolido: ", info.name)
 
 
+## Al terminar un edificio, Game.state.prestiges ya quedó incrementado (ver
+## do_prestige() en game.gd) — building_info(prestiges - 1) es el que acabás
+## de demoler, building_info(prestiges) es el que te asignan ahora.
 func _on_prestiged(gain: float) -> void:
-	print("Demolición. +", gain, " planos")
+	var finished: Dictionary = Data.building_info(Game.state.prestiges - 1)
+	var next: Dictionary = Data.building_info(Game.state.prestiges)
+	print("💥 Demoliste: ", finished.name, " (+", gain, " planos)")
+	print("📋 Próximo contrato: ", next.icon, " ", next.name)

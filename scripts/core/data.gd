@@ -1,9 +1,17 @@
 extends Node
-## Data.gd — contenido y balance del juego (constructores, mejoras, logros).
-## Equivalente a web-legacy/js/data.js. Autoload: se usa como `Data.CONF`,
-## `Data.GENERATORS`, etc. Las funciones de condición (`check`, `unlock`,
-## `cost`, `effect`) son Callables que reciben el `state` Dictionary de
-## Game.gd (ver scripts/autoload/game.gd) — mismo patrón que `S =>` en JS.
+## Data.gd — contenido y balance del juego (minions, herramientas, logros).
+## Equivalente a web-legacy/js/data.js, reflotado con el tema nuevo que pidió
+## Diego: un personaje al que mandan a demoler una ciudad entera, empezando
+## por una casita y terminando en megaestructuras. Las FÓRMULAS no cambian
+## (`CONF`, costos, producción) — es el mismo motor incremental de siempre,
+## solo que ahora "construir" se llama "demoler" y "ladrillos" se llaman
+## "escombros". Internamente los nombres de variable (`bricks`, `floors`,
+## `prestiges`...) se mantienen en `Game.gd` para no arriesgar la lógica ya
+## verificada; esto es un repintado de contenido, no un cambio de reglas.
+##
+## Autoload: se usa como `Data.CONF`, `Data.GENERATORS`, etc. Las funciones
+## de condición (`check`, `unlock`, `cost`, `effect`) son Callables que
+## reciben el `state` Dictionary de Game.gd — mismo patrón que `S =>` en JS.
 
 ## ---------- Balance ----------
 
@@ -30,21 +38,22 @@ const CONF: Dictionary = {
 	"city_mult": 1.5,
 }
 
-## ---------- Constructores ----------
+## ---------- Minions de demolición (antes "constructores") ----------
+## Mismo costo/producción de siempre — solo cambia el disfraz.
 
 const GENERATORS: Array[Dictionary] = [
-	{"id": "peon", "name": "Peón", "icon": "🧍", "cost": 12.0, "prod": 0.15, "desc": "Carga ladrillos a mano. Despacio, pero empieza por algo."},
-	{"id": "albanil", "name": "Albañil", "icon": "🧱", "cost": 100.0, "prod": 1.0, "desc": "Sabe lo que hace. Pone hileras rectas."},
-	{"id": "carretilla", "name": "Carretilla Motorizada", "icon": "🛒", "cost": 1.1e3, "prod": 8.0, "desc": "Mueve media tonelada por viaje."},
-	{"id": "hormigon", "name": "Hormigonera", "icon": "🚚", "cost": 1.2e4, "prod": 47.0, "desc": "Masa continua de material fresco."},
-	{"id": "grua", "name": "Grúa Torre", "icon": "🏗️", "cost": 1.3e5, "prod": 260.0, "desc": "Lo sube todo a cualquier altura."},
-	{"id": "andamio", "name": "Andamio Autónomo", "icon": "🪜", "cost": 1.4e6, "prod": 1400.0, "desc": "Se monta solo mientras duermes."},
-	{"id": "fabrica", "name": "Fábrica de Ladrillos", "icon": "🏭", "cost": 2e7, "prod": 7800.0, "desc": "Produce material en vez de comprarlo."},
-	{"id": "impresora", "name": "Impresora 3D Colosal", "icon": "🖨️", "cost": 3.3e8, "prod": 44000.0, "desc": "Extruye plantas enteras en una pasada."},
-	{"id": "nano", "name": "Nanoensamblador", "icon": "⚛️", "cost": 5.1e9, "prod": 260000.0, "desc": "Construye átomo a átomo, muy rápido."},
-	{"id": "portal", "name": "Portal de Materia", "icon": "🌀", "cost": 7.5e10, "prod": 1.6e6, "desc": "Importa ladrillos de otra dimensión."},
-	{"id": "forja", "name": "Forja Estelar", "icon": "⭐", "cost": 1e12, "prod": 1e7, "desc": "Fundes una estrella pequeña. Rinde."},
-	{"id": "singular", "name": "Singularidad Obrera", "icon": "🕳️", "cost": 1.4e13, "prod": 6.5e7, "desc": "La obra se construye a sí misma."},
+	{"id": "peon", "name": "Aprendiz con mazo", "icon": "🔨", "cost": 12.0, "prod": 0.15, "desc": "Golpea con ganas. Despacio, pero empieza por algo."},
+	{"id": "albanil", "name": "Demoledor", "icon": "🧱", "cost": 100.0, "prod": 1.0, "desc": "Sabe exactamente dónde pegarle a un muro de carga."},
+	{"id": "carretilla", "name": "Carretilla de Escombros", "icon": "🛒", "cost": 1.1e3, "prod": 8.0, "desc": "Se lleva media tonelada de ruinas por viaje."},
+	{"id": "hormigon", "name": "Trituradora", "icon": "🚚", "cost": 1.2e4, "prod": 47.0, "desc": "Convierte paredes enteras en escombro fino."},
+	{"id": "grua", "name": "Grúa con Bola de Demolición", "icon": "🏗️", "cost": 1.3e5, "prod": 260.0, "desc": "El clásico. Nadie se cansa de verla pegar."},
+	{"id": "andamio", "name": "Robot Desarmador", "icon": "🤖", "cost": 1.4e6, "prod": 1400.0, "desc": "Desatornilla un edificio entero mientras dormís."},
+	{"id": "fabrica", "name": "Planta de Trituración", "icon": "🏭", "cost": 2e7, "prod": 7800.0, "desc": "Procesa escombro en vez de esperar a que caiga solo."},
+	{"id": "impresora", "name": "Desintegrador Industrial", "icon": "🖨️", "cost": 3.3e8, "prod": 44000.0, "desc": "Borra plantas enteras de un edificio en una pasada."},
+	{"id": "nano", "name": "Nanodestructor", "icon": "⚛️", "cost": 5.1e9, "prod": 260000.0, "desc": "Desarma átomo a átomo, muy rápido."},
+	{"id": "portal", "name": "Portal al Vacío", "icon": "🌀", "cost": 7.5e10, "prod": 1.6e6, "desc": "Succiona el edificio a otra dimensión, sin escombro que limpiar."},
+	{"id": "forja", "name": "Colapsador Estelar", "icon": "⭐", "cost": 1e12, "prod": 1e7, "desc": "Usa la gravedad de una estrella moribunda para aplastar todo."},
+	{"id": "singular", "name": "Singularidad Devoradora", "icon": "🕳️", "cost": 1.4e13, "prod": 6.5e7, "desc": "El edificio se demuele a sí mismo, cayendo hacia adentro."},
 ]
 
 const UPGRADE_TIERS: Array[Dictionary] = [
@@ -60,19 +69,23 @@ const UPGRADE_TIERS: Array[Dictionary] = [
 ## _ready() porque necesita Callables que capturan el índice de generador.
 var UPGRADES: Array[Dictionary] = []
 
+## Las primeras tres son las "herramientas" que pidió Diego: cada una
+## literalmente cubre más área por golpe (1x1 implícito -> 2x2 -> 3x3), y el
+## valor es el área real (2×2=4, 3×3=9) para que el número tenga sentido con
+## el nombre, no un multiplicador arbitrario.
 const GLOBAL_UPGRADES: Array[Dictionary] = [
-	{"id": "g_guantes", "name": "Guantes reforzados", "icon": "🧤", "desc": "Duplica los ladrillos por clic.", "cost": 500.0, "kind": "click", "value": 2.0, "unlock_min_clicks": 15},
-	{"id": "g_maza", "name": "Maza de obra", "icon": "🔨", "desc": "Duplica los ladrillos por clic.", "cost": 5e4, "kind": "click", "value": 2.0, "unlock_min_clicks": 60},
-	{"id": "g_exo", "name": "Exoesqueleto", "icon": "🦾", "desc": "Multiplica ×5 los ladrillos por clic.", "cost": 1e7, "kind": "click", "value": 5.0, "unlock_min_clicks": 150},
-	{"id": "g_cafe", "name": "Café de obra", "icon": "☕", "desc": "+10% de producción global.", "cost": 2e3, "kind": "all", "value": 1.1, "unlock_min_bricks": 1e3},
-	{"id": "g_radio", "name": "Radio en la obra", "icon": "📻", "desc": "+15% de producción global.", "cost": 1e5, "kind": "all", "value": 1.15, "unlock_min_bricks": 5e4},
-	{"id": "g_seguro", "name": "Seguro de obra", "icon": "📋", "desc": "+25% de producción global.", "cost": 5e6, "kind": "all", "value": 1.25, "unlock_min_bricks": 2e6},
-	{"id": "g_sindicato", "name": "Convenio colectivo", "icon": "🤝", "desc": "+50% de producción global.", "cost": 8e8, "kind": "all", "value": 1.5, "unlock_min_bricks": 3e8},
-	{"id": "g_drones", "name": "Enjambre de drones", "icon": "🛸", "desc": "Duplica la producción global.", "cost": 4e10, "kind": "all", "value": 2.0, "unlock_min_bricks": 2e10},
-	{"id": "g_ia", "name": "IA de planificación", "icon": "🧠", "desc": "Multiplica ×3 la producción global.", "cost": 9e12, "kind": "all", "value": 3.0, "unlock_min_bricks": 5e12},
-	{"id": "g_ascensor", "name": "Ascensor expreso", "icon": "🛗", "desc": "+1% de producción por cada piso construido.", "cost": 2e6, "kind": "floor", "value": 0.01, "unlock_min_floors": 15},
-	{"id": "g_mirador", "name": "Mirador panorámico", "icon": "🔭", "desc": "+1% de producción por cada piso construido.", "cost": 5e9, "kind": "floor", "value": 0.01, "unlock_min_floors": 60},
-	{"id": "g_satelite", "name": "Antena satelital", "icon": "📡", "desc": "+2% de producción por cada piso construido.", "cost": 3e13, "kind": "floor", "value": 0.02, "unlock_min_floors": 120},
+	{"id": "g_guantes", "name": "Maza improvisada", "icon": "🪓", "desc": "Duplica los escombros por golpe.", "cost": 500.0, "kind": "click", "value": 2.0, "unlock_min_clicks": 15},
+	{"id": "g_maza", "name": "Pico de Doble Cabeza (área 2×2)", "icon": "⛏️", "desc": "Golpeás 4 bloques de una vez en vez de 1.", "cost": 5e4, "kind": "click", "value": 4.0, "unlock_min_clicks": 60},
+	{"id": "g_exo", "name": "Demoledor Cuántico (área 3×3)", "icon": "🦾", "desc": "Golpeás 9 bloques de una vez en vez de 1.", "cost": 1e7, "kind": "click", "value": 9.0, "unlock_min_clicks": 150},
+	{"id": "g_cafe", "name": "Termo del Minion", "icon": "☕", "desc": "+10% de producción global.", "cost": 2e3, "kind": "all", "value": 1.1, "unlock_min_bricks": 1e3},
+	{"id": "g_radio", "name": "Radio de la Cuadrilla", "icon": "📻", "desc": "+15% de producción global.", "cost": 1e5, "kind": "all", "value": 1.15, "unlock_min_bricks": 5e4},
+	{"id": "g_seguro", "name": "Casco Reforzado", "icon": "⛑️", "desc": "+25% de producción global.", "cost": 5e6, "kind": "all", "value": 1.25, "unlock_min_bricks": 2e6},
+	{"id": "g_sindicato", "name": "Sindicato de Demoledores", "icon": "🤝", "desc": "+50% de producción global.", "cost": 8e8, "kind": "all", "value": 1.5, "unlock_min_bricks": 3e8},
+	{"id": "g_drones", "name": "Enjambre de Drones Trituradores", "icon": "🛸", "desc": "Duplica la producción global.", "cost": 4e10, "kind": "all", "value": 2.0, "unlock_min_bricks": 2e10},
+	{"id": "g_ia", "name": "IA de Demolición", "icon": "🧠", "desc": "Multiplica ×3 la producción global.", "cost": 9e12, "kind": "all", "value": 3.0, "unlock_min_bricks": 5e12},
+	{"id": "g_ascensor", "name": "Montacargas de Escombros", "icon": "🛗", "desc": "+1% de producción por cada piso demolido.", "cost": 2e6, "kind": "floor", "value": 0.01, "unlock_min_floors": 15},
+	{"id": "g_mirador", "name": "Radar de Profundidad", "icon": "🔭", "desc": "+1% de producción por cada piso demolido.", "cost": 5e9, "kind": "floor", "value": 0.01, "unlock_min_floors": 60},
+	{"id": "g_satelite", "name": "Sensor Sísmico", "icon": "📡", "desc": "+2% de producción por cada piso demolido.", "cost": 3e13, "kind": "floor", "value": 0.02, "unlock_min_floors": 120},
 ]
 
 ## ---------- Mejoras de planos (permanentes) ----------
@@ -95,6 +108,29 @@ const DISTRICT_NAMES: Array[String] = [
 	"Distrito del Pie de Página",
 	"Distrito del Solar de 4×4",
 	"Distrito de la Letra que Aún No Nace",
+]
+
+## ---------- Edificios objetivo (progresión entre demoliciones) ----------
+## Indexado por `state.prestiges`: el edificio actual es BUILDING_NAMES[prestiges]
+## (0 = el primero, una casita). Cada vez que `do_prestige()` incrementa
+## `prestiges`, te asignan el siguiente de esta lista — "empezás con una
+## casa pequeña y terminás demoliendo megaestructuras", como pidió Diego.
+## El último (25, "La Torre Infinita") es un guiño al nombre del juego:
+## la torre original es, en la ficción, el objetivo final y legendario.
+
+const BUILDING_NAMES: Array[Array] = [
+	["Casita de un piso", "🏚️"], ["Casa familiar", "🏠"], ["Dúplex con jardín", "🏡"],
+	["Edificio de departamentos", "🏢"], ["Centro comercial de barrio", "🏬"],
+	["Hotel de paso", "🏨"], ["Nave industrial", "🏭"], ["Edificio municipal", "🏛️"],
+	["Torre de oficinas", "🌆"], ["Rascacielos corporativo", "🏙️"],
+	["Torre de telecomunicaciones", "🗼"], ["Complejo en obra abandonada", "🏗️"],
+	["Estadio cubierto", "🏟️"], ["Catedral fuera de servicio", "⛪"],
+	["Estación orbital en desuso", "🛰️"], ["Colonia espacial", "🚀"],
+	["Monolito interdimensional", "🌌"], ["Anillo de Dyson a medio construir", "💍"],
+	["Megaestructura sin nombre", "👁️"], ["Arca generacional varada", "🛸"],
+	["Templo del tiempo detenido", "⏳"], ["Fortaleza de los Arquitectos", "🏯"],
+	["Última biblioteca de la Tierra", "📚"], ["Observatorio del fin del mundo", "🔭"],
+	["El Archivo Municipal, completo", "🗄️"], ["La Torre Infinita", "♾️"],
 ]
 
 ## ---------- Hitos de altura (cada 10 pisos) ----------
@@ -164,7 +200,7 @@ func _build_plano_upgrades() -> void:
 		},
 		{
 			"id": "martillo", "name": "Martillo neumático", "icon": "🔧",
-			"desc": "Multiplica ×2 los ladrillos por clic por nivel.",
+			"desc": "Multiplica ×2 los escombros por golpe, por nivel.",
 			"cost": func(lvl: int) -> float: return 1.0 * pow(1.7, lvl),
 			"max": INF,
 			"effect": func(lvl: int) -> String: return "×%s por clic" % Format.fmt(pow(2.0, lvl)),
@@ -177,19 +213,19 @@ func _build_plano_upgrades() -> void:
 			"effect": func(lvl: int) -> String: return "−%.1f%% coste de pisos" % ((1.0 - pow(0.97, lvl)) * 100.0),
 		},
 		{
-			"id": "logistica", "name": "Logística de obra", "icon": "📦",
-			"desc": "Los constructores cuestan un 2% menos por nivel.",
+			"id": "logistica", "name": "Logística de la Cuadrilla", "icon": "📦",
+			"desc": "Los minions cuestan un 2% menos por nivel.",
 			"cost": func(lvl: int) -> float: return 8.0 * pow(2.4, lvl),
 			"max": 20,
 			"effect": func(lvl: int) -> String: return "−%.1f%% coste de constructores" % ((1.0 - pow(0.98, lvl)) * 100.0),
 		},
 		{
-			"id": "herencia", "name": "Herencia de la obra", "icon": "💰",
-			"desc": "Empiezas cada demolición con más ladrillos (×25 por nivel).",
+			"id": "herencia", "name": "Contactos en la Demoledora", "icon": "💰",
+			"desc": "Empezás cada edificio nuevo con más escombros de entrada (×25 por nivel).",
 			"cost": func(lvl: int) -> float: return 3.0 * pow(2.6, lvl),
 			"max": 15,
 			"effect": func(lvl: int) -> String:
-				return "Sin ladrillos iniciales" if lvl == 0 else "Empiezas con %s ladrillos" % Format.fmt(1000.0 * pow(25.0, lvl - 1)),
+				return "Sin escombros iniciales" if lvl == 0 else "Empezás con %s escombros" % Format.fmt(1000.0 * pow(25.0, lvl - 1)),
 		},
 		{
 			"id": "turno", "name": "Turno nocturno", "icon": "🌙",
@@ -207,14 +243,14 @@ func _build_plano_upgrades() -> void:
 		},
 		{
 			"id": "capataz", "name": "Capataz automático", "icon": "👷",
-			"desc": "Compra constructores por ti de forma automática.",
+			"desc": "Compra minions por vos de forma automática.",
 			"cost": func(_lvl: int) -> float: return 30.0,
 			"max": 1,
 			"effect": func(lvl: int) -> String: return "Activo (se controla en Ajustes)" if lvl > 0 else "Inactivo",
 		},
 		{
-			"id": "arquitecto", "name": "Arquitecto automático", "icon": "📐",
-			"desc": "Construye pisos por ti de forma automática.",
+			"id": "arquitecto", "name": "Topógrafo Automático", "icon": "📐",
+			"desc": "Demuele pisos por vos de forma automática (sabe dónde pegarle).",
 			"cost": func(_lvl: int) -> float: return 80.0,
 			"max": 1,
 			"effect": func(lvl: int) -> String: return "Activo (se controla en Ajustes)" if lvl > 0 else "Inactivo",
@@ -239,8 +275,8 @@ func _build_district_upgrades() -> void:
 			"effect": func(lvl: int) -> String: return "−%.1f%% coste de pisos" % ((1.0 - pow(0.96, lvl)) * 100.0),
 		},
 		{
-			"id": "gremio", "name": "Gremio de constructores", "icon": "⚒️",
-			"desc": "Los constructores cuestan un 3% menos por nivel (se suma a Logística de obra).",
+			"id": "gremio", "name": "Gremio de Demoledores", "icon": "⚒️",
+			"desc": "Los minions cuestan un 3% menos por nivel (se suma a Logística de la Cuadrilla).",
 			"cost": func(lvl: int) -> float: return 8.0 * pow(2.2, lvl),
 			"max": 15,
 			"effect": func(lvl: int) -> String: return "−%.1f%% coste de constructores" % ((1.0 - pow(0.97, lvl)) * 100.0),
@@ -264,42 +300,42 @@ func _build_district_upgrades() -> void:
 
 func _build_achievements() -> void:
 	ACHIEVEMENTS = [
-		{"id": "a1", "icon": "🧱", "name": "Primer ladrillo", "desc": "Consigue 1 ladrillo", "check": func(s): return s.total_bricks >= 1.0},
-		{"id": "a2", "icon": "📦", "name": "Mil y pico", "desc": "1.000 ladrillos totales", "check": func(s): return s.total_bricks >= 1e3},
-		{"id": "a3", "icon": "🏚️", "name": "Pequeña obra", "desc": "1M de ladrillos totales", "check": func(s): return s.total_bricks >= 1e6},
-		{"id": "a4", "icon": "🏢", "name": "Constructora", "desc": "1B de ladrillos totales", "check": func(s): return s.total_bricks >= 1e9},
-		{"id": "a5", "icon": "🏙️", "name": "Imperio", "desc": "1T de ladrillos totales", "check": func(s): return s.total_bricks >= 1e12},
-		{"id": "a6", "icon": "🌐", "name": "Monopolio", "desc": "1Qa de ladrillos totales", "check": func(s): return s.total_bricks >= 1e15},
-		{"id": "a7", "icon": "💫", "name": "Absurdo", "desc": "1Sx de ladrillos totales", "check": func(s): return s.total_bricks >= 1e21},
+		{"id": "a1", "icon": "🪨", "name": "Primer escombro", "desc": "Conseguí 1 escombro", "check": func(s): return s.total_bricks >= 1.0},
+		{"id": "a2", "icon": "📦", "name": "Mil y pico", "desc": "1.000 escombros totales", "check": func(s): return s.total_bricks >= 1e3},
+		{"id": "a3", "icon": "🏚️", "name": "Primera casa abajo", "desc": "1M de escombros totales", "check": func(s): return s.total_bricks >= 1e6},
+		{"id": "a4", "icon": "🏢", "name": "Demoledora profesional", "desc": "1B de escombros totales", "check": func(s): return s.total_bricks >= 1e9},
+		{"id": "a5", "icon": "🏙️", "name": "Terror de la ciudad", "desc": "1T de escombros totales", "check": func(s): return s.total_bricks >= 1e12},
+		{"id": "a6", "icon": "🌐", "name": "No queda nada en pie", "desc": "1Qa de escombros totales", "check": func(s): return s.total_bricks >= 1e15},
+		{"id": "a7", "icon": "💫", "name": "Absurdo", "desc": "1Sx de escombros totales", "check": func(s): return s.total_bricks >= 1e21},
 
-		{"id": "b1", "icon": "1️⃣", "name": "Planta uno", "desc": "Construye 1 piso", "check": func(s): return s.floors >= 1},
-		{"id": "b2", "icon": "🔟", "name": "Dos cifras", "desc": "Construye 10 pisos", "check": func(s): return s.floors >= 10},
-		{"id": "b3", "icon": "🏨", "name": "Rascacielos", "desc": "Construye 50 pisos", "check": func(s): return s.floors >= 50},
-		{"id": "b4", "icon": "☁️", "name": "Sobre las nubes", "desc": "Construye 100 pisos", "check": func(s): return s.floors >= 100},
-		{"id": "b5", "icon": "🛰️", "name": "Órbita", "desc": "Construye 200 pisos", "check": func(s): return s.floors >= 200},
-		{"id": "b6", "icon": "🌙", "name": "A la Luna", "desc": "Construye 300 pisos", "check": func(s): return s.floors >= 300},
+		{"id": "b1", "icon": "1️⃣", "name": "Primer piso abajo", "desc": "Demolé 1 piso", "check": func(s): return s.floors >= 1},
+		{"id": "b2", "icon": "🔟", "name": "Dos cifras", "desc": "Demolé 10 pisos", "check": func(s): return s.floors >= 10},
+		{"id": "b3", "icon": "🏨", "name": "El rascacielos cruje", "desc": "Demolé 50 pisos", "check": func(s): return s.floors >= 50},
+		{"id": "b4", "icon": "☁️", "name": "Ya no hay nubes que tapar", "desc": "Demolé 100 pisos", "check": func(s): return s.floors >= 100},
+		{"id": "b5", "icon": "🛰️", "name": "Órbita despejada", "desc": "Demolé 200 pisos", "check": func(s): return s.floors >= 200},
+		{"id": "b6", "icon": "🌙", "name": "Hasta la Luna", "desc": "Demolé 300 pisos", "check": func(s): return s.floors >= 300},
 
-		{"id": "c1", "icon": "🧍", "name": "Primer fichaje", "desc": "Contrata 1 peón", "check": func(s): return s.gens[0] >= 1},
-		{"id": "c2", "icon": "👷", "name": "Cuadrilla", "desc": "50 peones", "check": func(s): return s.gens[0] >= 50},
-		{"id": "c3", "icon": "🏗️", "name": "Maquinaria pesada", "desc": "25 grúas torre", "check": func(s): return s.gens[4] >= 25},
-		{"id": "c4", "icon": "🏭", "name": "Industrialización", "desc": "25 fábricas de ladrillos", "check": func(s): return s.gens[6] >= 25},
-		{"id": "c5", "icon": "🌀", "name": "Interdimensional", "desc": "Compra 1 portal de materia", "check": func(s): return s.gens[9] >= 1},
-		{"id": "c6", "icon": "🕳️", "name": "Autoconstrucción", "desc": "Compra 1 singularidad obrera", "check": func(s): return s.gens[11] >= 1},
+		{"id": "c1", "icon": "🔨", "name": "Primer fichaje", "desc": "Contratá 1 aprendiz con mazo", "check": func(s): return s.gens[0] >= 1},
+		{"id": "c2", "icon": "👷", "name": "Cuadrilla", "desc": "50 aprendices con mazo", "check": func(s): return s.gens[0] >= 50},
+		{"id": "c3", "icon": "🏗️", "name": "Maquinaria pesada", "desc": "25 grúas con bola de demolición", "check": func(s): return s.gens[4] >= 25},
+		{"id": "c4", "icon": "🏭", "name": "Industrialización", "desc": "25 plantas de trituración", "check": func(s): return s.gens[6] >= 25},
+		{"id": "c5", "icon": "🌀", "name": "Interdimensional", "desc": "Comprá 1 portal al vacío", "check": func(s): return s.gens[9] >= 1},
+		{"id": "c6", "icon": "🕳️", "name": "Autodemolición", "desc": "Comprá 1 singularidad devoradora", "check": func(s): return s.gens[11] >= 1},
 
-		{"id": "d1", "icon": "👆", "name": "Manos a la obra", "desc": "100 clics manuales", "check": func(s): return s.clicks >= 100},
-		{"id": "d2", "icon": "💪", "name": "Callos", "desc": "1.000 clics manuales", "check": func(s): return s.clicks >= 1000},
+		{"id": "d1", "icon": "👆", "name": "Manos a la obra", "desc": "100 golpes manuales", "check": func(s): return s.clicks >= 100},
+		{"id": "d2", "icon": "💪", "name": "Callos", "desc": "1.000 golpes manuales", "check": func(s): return s.clicks >= 1000},
 
-		{"id": "e1", "icon": "💥", "name": "Abajo todo", "desc": "Demuele la torre una vez", "check": func(s): return s.prestiges >= 1},
-		{"id": "e2", "icon": "📜", "name": "Arquitecto", "desc": "Consigue 25 planos totales", "check": func(s): return s.total_planos >= 25},
-		{"id": "e3", "icon": "🏆", "name": "Maestro de obras", "desc": "Consigue 250 planos totales", "check": func(s): return s.total_planos >= 250},
-		{"id": "e4", "icon": "♻️", "name": "Reciclador", "desc": "Demuele 10 veces", "check": func(s): return s.prestiges >= 10},
+		{"id": "e1", "icon": "💥", "name": "Primer edificio abajo", "desc": "Demolé un edificio entero (1.ª vez)", "check": func(s): return s.prestiges >= 1},
+		{"id": "e2", "icon": "📜", "name": "Vas agarrando la mano", "desc": "Conseguí 25 planos totales", "check": func(s): return s.total_planos >= 25},
+		{"id": "e3", "icon": "🏆", "name": "Jefa/e de demoliciones", "desc": "Conseguí 250 planos totales", "check": func(s): return s.total_planos >= 250},
+		{"id": "e4", "icon": "♻️", "name": "Siguiente edificio, por favor", "desc": "Demolé 10 edificios", "check": func(s): return s.prestiges >= 10},
 
-		{"id": "f1", "icon": "⏱️", "name": "Veterano", "desc": "Juega 1 hora en total", "check": func(s): return s.playtime >= 3600.0},
-		{"id": "f2", "icon": "⚡", "name": "A toda máquina", "desc": "Alcanza 1M de ladrillos/s", "check": func(_s): return Game.get_production() >= 1e6},
+		{"id": "f1", "icon": "⏱️", "name": "Veterano", "desc": "Jugá 1 hora en total", "check": func(s): return s.playtime >= 3600.0},
+		{"id": "f2", "icon": "⚡", "name": "A toda máquina", "desc": "Alcanzá 1M de escombros/s", "check": func(_s): return Game.get_production() >= 1e6},
 
-		{"id": "g1", "icon": "🏙️", "name": "Nueva ciudad", "desc": "Funda tu primer distrito", "check": func(s): return s.total_districts >= 1.0},
-		{"id": "g2", "icon": "🌆", "name": "Metrópolis", "desc": "Funda 10 distritos en total", "check": func(s): return s.total_districts >= 10.0},
-		{"id": "g3", "icon": "✒️", "name": "La marca de tiza", "desc": "Funda 25 distritos y termina la Crónica de la Obra", "check": func(s): return s.total_districts >= 25.0},
+		{"id": "g1", "icon": "🏙️", "name": "Distrito despejado", "desc": "Terminá de arrasar tu primer distrito", "check": func(s): return s.total_districts >= 1.0},
+		{"id": "g2", "icon": "🌆", "name": "La ciudad entera", "desc": "Arrasá 10 distritos en total", "check": func(s): return s.total_districts >= 10.0},
+		{"id": "g3", "icon": "✒️", "name": "La marca de tiza", "desc": "Arrasá 25 distritos y terminá la Crónica de la Obra", "check": func(s): return s.total_districts >= 25.0},
 	]
 
 
@@ -307,3 +343,14 @@ func milestone_info(index: int) -> Dictionary:
 	if index >= 0 and index < MILESTONE_NAMES.size():
 		return {"name": MILESTONE_NAMES[index][0], "icon": MILESTONE_NAMES[index][1]}
 	return {"name": "Nivel %d" % ((index + 1) * CONF.milestone_every), "icon": "✨"}
+
+
+## Edificio objetivo según cuántos ya demoliste (`state.prestiges`). Más
+## allá del último de la lista, cicla con un número de "contrato" para que
+## nunca se quede sin nombre (siempre tiene sentido narrativo: más contratos
+## de demolición de los que nadie puede contar).
+func building_info(prestiges: int) -> Dictionary:
+	if prestiges >= 0 and prestiges < BUILDING_NAMES.size():
+		return {"name": BUILDING_NAMES[prestiges][0], "icon": BUILDING_NAMES[prestiges][1]}
+	var extra: int = prestiges - BUILDING_NAMES.size() + 1
+	return {"name": "La Torre Infinita (contrato n.º %d)" % extra, "icon": "♾️"}
