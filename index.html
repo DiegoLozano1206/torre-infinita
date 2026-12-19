@@ -70,8 +70,8 @@
           <div id="ground"></div>
         </div>
       </div>
-      <div id="height-badge"><span id="height-value">0</span> m</div>
-      <div id="buff-bar" hidden></div>
+      <div id="height-badge" aria-label="Altura de la torre"><span id="height-value">0</span> m</div>
+      <div id="buff-bar" aria-live="polite" hidden></div>
     </div>
 
     <div id="click-area">
@@ -85,14 +85,14 @@
 
   <!-- ====================== PANEL DERECHO ====================== -->
   <section id="side-panel" class="panel">
-    <nav id="tabs">
-      <button class="tab active" data-tab="constructores">Obra</button>
-      <button class="tab" data-tab="pisos">Pisos</button>
-      <button class="tab" data-tab="mejoras">Mejoras <span class="badge" id="badge-upgrades"></span></button>
-      <button class="tab" data-tab="planos">Planos</button>
-      <button class="tab" data-tab="logros">Logros</button>
-      <button class="tab" data-tab="stats" title="Estadísticas">📊</button>
-      <button class="tab" data-tab="ajustes">⚙</button>
+    <nav id="tabs" role="tablist" aria-label="Secciones">
+      <button class="tab active" role="tab" data-tab="constructores">Obra</button>
+      <button class="tab" role="tab" data-tab="pisos">Pisos</button>
+      <button class="tab" role="tab" data-tab="mejoras">Mejoras <span class="badge" id="badge-upgrades"></span></button>
+      <button class="tab" role="tab" data-tab="planos">Planos</button>
+      <button class="tab" role="tab" data-tab="logros">Logros</button>
+      <button class="tab" role="tab" data-tab="stats" title="Estadísticas" aria-label="Estadísticas">📊</button>
+      <button class="tab" role="tab" data-tab="ajustes" title="Ajustes" aria-label="Ajustes">⚙</button>
     </nav>
 
     <div id="tab-content">
@@ -206,7 +206,7 @@
           <label class="toggle"><input type="checkbox" id="toggle-events" checked> <span>Eventos aleatorios de obra</span></label>
           <label class="toggle"><input type="checkbox" id="toggle-sfx" checked> <span>Efectos de sonido</span></label>
           <label class="toggle"><input type="checkbox" id="toggle-music"> <span>Música ambiente</span></label>
-          <label class="range-row"><span>Volumen</span><input type="range" id="audio-volume" min="0" max="100" value="35"></label>
+          <label class="range-row"><span>Volumen</span><input type="range" id="audio-volume" min="0" max="100" value="35" aria-label="Volumen de audio"></label>
         </div>
       </div>
 
@@ -216,7 +216,7 @@
 
 <!-- Modales -->
 <div id="modal-backdrop" hidden>
-  <div id="modal">
+  <div id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <h2 id="modal-title">Título</h2>
     <div id="modal-body"></div>
     <textarea id="modal-input" hidden spellcheck="false"></textarea>
@@ -224,7 +224,7 @@
   </div>
 </div>
 
-<div id="toasts"></div>
+<div id="toasts" role="status" aria-live="polite" aria-atomic="false"></div>
 
 <script src="js/format.js"></script>
 <script src="js/data.js"></script>

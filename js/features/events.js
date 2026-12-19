@@ -183,6 +183,7 @@
     btn.type = 'button';
     btn.className = `site-event ev-${ev.color || 'gold'}`;
     btn.title = ev.label + ' — ¡haz clic!';
+    btn.setAttribute('aria-label', `Evento de obra: ${ev.label}. Haz clic para reclamar.`);
 
     // Posición aleatoria dentro del cielo evitando bordes y el badge de altura
     const leftPct = 14 + Math.random() * 68;
