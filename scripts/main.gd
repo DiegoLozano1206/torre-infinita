@@ -19,6 +19,7 @@ var camera: Camera3D
 var tower_root: Node3D
 var floor_meshes: Array[MeshInstance3D] = []
 var drawn_floor_count: int = -1
+var player: CharacterBody3D
 
 var ui_bricks: Label
 var ui_bps: Label
@@ -36,6 +37,7 @@ func _ready() -> void:
 	tower_root.name = "TowerRoot"
 	add_child(tower_root)
 
+	_setup_player()
 	_setup_camera()
 	_setup_ui()
 
@@ -120,6 +122,58 @@ func _setup_ground() -> void:
 	base.mesh = base_mesh
 	base.position = Vector3(0.0, 0.0, 0.0)
 	add_child(base)
+
+	# Colisión física del piso (las mallas de arriba son solo visuales:
+	# sin esto el personaje atraviesa el suelo y cae para siempre).
+	var floor_body := StaticBody3D.new()
+	var floor_collision := CollisionShape3D.new()
+	var floor_shape := BoxShape3D.new()
+	floor_shape.size = Vector3(20.0, 0.2, 20.0)
+	floor_collision.shape = floor_shape
+	floor_body.add_child(floor_collision)
+	floor_body.position = Vector3(0.0, 0.0, 0.0)
+	add_child(floor_body)
+
+
+## Personaje jugable: WASD/flechas para moverse, Espacio para saltar (ver
+## scripts/player.gd). El cuerpo es una cápsula de placeholder — Antigravity
+## reemplaza esta malla por el modelo real cuando lo tenga.
+func _setup_player() -> void:
+	player = CharacterBody3D.new()
+	player.name = "Player"
+	player.position = Vector3(3.0, 1.0, 3.0)
+	player.set_script(load("res://scripts/player.gd"))
+
+	var collision := CollisionShape3D.new()
+	var shape := CapsuleShape3D.new()
+	shape.radius = 0.4
+	shape.height = 1.6
+	collision.shape = shape
+	player.add_child(collision)
+
+	var body := MeshInstance3D.new()
+	body.name = "Body"
+	var capsule := CapsuleMesh.new()
+	capsule.radius = 0.4
+	capsule.height = 1.6
+	body.mesh = capsule
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.96, 0.72, 0.38)  # placeholder, no es arte final
+	body.set_surface_override_material(0, mat)
+	player.add_child(body)
+
+	# "Ojos" simples para que se vea hacia dónde mira (placeholder nomás)
+	var eyes := MeshInstance3D.new()
+	var eyes_mesh := BoxMesh.new()
+	eyes_mesh.size = Vector3(0.5, 0.12, 0.12)
+	var eyes_mat := StandardMaterial3D.new()
+	eyes_mat.albedo_color = Color(0.15, 0.12, 0.1)
+	eyes_mesh.material = eyes_mat
+	eyes.mesh = eyes_mesh
+	eyes.position = Vector3(0.0, 0.55, -0.32)
+	player.add_child(eyes)
+
+	add_child(player)
 
 
 func _setup_camera() -> void:
