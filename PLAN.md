@@ -40,9 +40,13 @@ No hay fecha límite — el criterio de parada está en la sección 4.
   referencia de balance/contenido/historia, no se sigue desarrollando ahí.
   - Motor (Claude): ✅ portado y verificado — `scripts/core/` reproduce
     exactamente los mismos números que la versión web.
-  - Visual/escenas (Antigravity): en curso — cámara 3D, modelos/assets,
-    UI, animaciones, y re-wiring de los features (eventos/audio/stats/
-    Crónica) al nuevo motor.
+  - Visual/escenas (Antigravity): en curso — modelos/assets, UI,
+    animaciones, y re-wiring de los features (eventos/audio/stats/
+    Crónica) al nuevo motor. **Corrección de Diego (2026-12-19):** la
+    cámara es **primera persona** (no diorama/tercera persona como el
+    primer borrador) — ver `scripts/main.gd`/`scripts/player.gd`, ya
+    actualizados. Mirar alrededor: botón derecho + arrastrar (sin
+    capturar el mouse, para no pelearse con el panel lateral).
   - Dentro de M5, subtareas en el mismo orden de prioridad que M1-M4 ya
     tenían (núcleo jugable 3D primero, después vida/feedback, profundidad,
     pulido) — no hace falta repensar el orden, solo el medio.

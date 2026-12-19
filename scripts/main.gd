@@ -1,13 +1,23 @@
 extends Node3D
-## main.gd — escena principal en 3D. Primera pasada: cámara tipo diorama
-## (estilo Moon Sweepers: baja poligonización, colores pastel, cámara fija
-## en ángulo), cielo + luz, y un edificio que se va demoliendo piso por piso
-## (lo que antes crecía, ahora desaparece de a bloques desde arriba).
+## main.gd — escena principal en 3D, **primera persona** (pedido explícito
+## de Diego, basado en Moon Sweepers: barrido/demolición visto desde los
+## ojos del personaje, con la herramienta en mano en cámara, no una vista de
+## diorama de afuera). Estética baja poligonización + colores pastel, cielo
+## + luz, y un edificio que se va demoliendo piso por piso (lo que antes
+## crecía, ahora desaparece de a bloques desde arriba).
 ##
 ## Tema: a tu personaje lo mandan a arrasar una ciudad entera. Empezás con
 ## una casita de un piso; cada vez que terminás un edificio (lo que antes
 ## era "demoler la torre" / prestigio) te asignan el siguiente, cada vez
-## más grande — ver Data.BUILDING_NAMES y Data.building_info().
+## más grande — ver Data.BUILDING_NAMES y Data.building_info(). Mientras
+## avanzás desbloqueás herramientas que cubren más área por golpe (ver
+## Data.GLOBAL_UPGRADES "kind": "click" — Maza/Pico 2×2/Demoledor 3×3), que
+## además cambian la herramienta que se ve en primera persona.
+##
+## Mirar alrededor: mantener el botón derecho del mouse y arrastrar (no se
+## captura el cursor, así el panel lateral se puede seguir clickeando sin
+## pelearse por el mouse). Click izquierdo (o el botón "¡Demoler!") = golpe.
+## WASD/flechas mueven relativo a hacia dónde mirás (ver scripts/player.gd).
 ##
 ## Construido por código (no a mano en el .tscn) para evitar errores de
 ## formato en recursos anidados (Environment/Sky) sin usar el editor.
@@ -24,7 +34,8 @@ extends Node3D
 ## que de verdad se sientan edificios distintos y no la misma torre repintada.
 ##
 ## Pendiente (ver COORD.md / PLAN.md): assets de Kenney.nl en vez de
-## primitivas, animaciones del personaje, modelo real de la bola de demolición.
+## primitivas, animaciones reales del personaje/herramienta, modelo real de
+## la bola de demolición.
 
 const FLOOR_HEIGHT: float = 0.6
 const MAX_DRAWN_FLOORS: int = 120
@@ -42,17 +53,24 @@ const BUILDING_BANDS: Array[Dictionary] = [
 	{"upto": -1, "footprint": 1.7, "height_mult": 1.45, "hue": [0.0, 1.0],   "sat": 0.55, "val": 1.00, "glow": 0.75}, # La Torre Infinita (en bucle)
 ]
 
-var camera: Camera3D
 var tower_root: Node3D
 var floor_meshes: Array[MeshInstance3D] = []
 var drawn_floor_count: int = -1
 var drawn_band: int = -1
-var current_tower_height: float = 0.0
+var current_tower_height: float = 0.0  # ya no mueve cámara (es 1ra persona); queda para un futuro altímetro de HUD
 var ground_mat: StandardMaterial3D
 var base_mat: StandardMaterial3D
 var player: CharacterBody3D
 var demolition_rig: Node3D
 var rig_boom: Node3D
+
+## Primera persona: cámara + herramienta en mano, ver _setup_player().
+var tool_viewmodel: Node3D
+var tool_head_shape: BoxMesh
+var tool_head_mat: StandardMaterial3D
+var tool_tier: int = -1
+const SWING_DURATION: float = 0.16
+var swing_t: float = -1.0  # -1.0 = quieto; 0..SWING_DURATION = golpeando
 
 var ui_building: Label
 var ui_bricks: Label
@@ -72,7 +90,6 @@ func _ready() -> void:
 
 	_setup_player()
 	_setup_demolition_rig()
-	_setup_camera()
 	_setup_ui()
 
 	Game.achievement_unlocked.connect(_on_achievement_unlocked)
@@ -87,9 +104,38 @@ func _process(delta: float) -> void:
 	Game.tick(delta)
 	if Game.state.floors != drawn_floor_count:
 		_rebuild_tower()
-	_update_camera()
 	_update_demolition_rig()
+	_update_tool_swing(delta)
+	_update_tool_tier()
 	_refresh_ui()
+
+
+## Click izquierdo en cualquier parte del visor 3D (no sobre el panel lateral,
+## que consume su propio input) = golpe. Mismo efecto que el botón
+## "¡Demoler!" de abajo, para que mouse y UI hagan exactamente lo mismo.
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+		_demolish_swing()
+
+
+func _demolish_swing() -> void:
+	Game.do_click()
+	swing_t = 0.0
+
+
+## Anima la herramienta en primera persona: un golpe corto hacia adelante y
+## vuelta, en vez de un Tween, para no sumar otra dependencia al estilo ya
+## usado en el resto de la escena (ver _update_demolition_rig).
+func _update_tool_swing(delta: float) -> void:
+	if swing_t < 0.0 or not tool_viewmodel:
+		return
+	swing_t += delta
+	if swing_t >= SWING_DURATION:
+		swing_t = -1.0
+		tool_viewmodel.rotation_degrees.x = 0.0
+		return
+	var k: float = swing_t / SWING_DURATION
+	tool_viewmodel.rotation_degrees.x = -sin(k * PI) * 55.0
 
 
 ## Mece el brazo de la grúa con un vaivén simple; más rápido mientras más
@@ -179,9 +225,13 @@ func _setup_ground() -> void:
 	add_child(floor_body)
 
 
-## Personaje jugable: WASD/flechas para moverse, Espacio para saltar (ver
-## scripts/player.gd). El cuerpo es una cápsula de placeholder — Antigravity
-## reemplaza esta malla por el modelo real cuando lo tenga.
+## Personaje jugable en primera persona: WASD/flechas para moverse (relativo
+## a hacia dónde mira), botón derecho + arrastrar para mirar alrededor,
+## Espacio para saltar (ver scripts/player.gd). Sin cuerpo visible propio
+## (estándar en primera persona); lo único que se ve es la herramienta en
+## mano ($Head/Camera3D/ToolViewmodel, ver _setup_tool_viewmodel()).
+## Antigravity: para un modelo de manos/brazos real (Kenney u otro), se
+## agrega como hijo de esa Camera3D sin tocar este controlador.
 func _setup_player() -> void:
 	player = CharacterBody3D.new()
 	player.name = "Player"
@@ -195,29 +245,78 @@ func _setup_player() -> void:
 	collision.shape = shape
 	player.add_child(collision)
 
-	var body := MeshInstance3D.new()
-	body.name = "Body"
-	var capsule := CapsuleMesh.new()
-	capsule.radius = 0.4
-	capsule.height = 1.6
-	body.mesh = capsule
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.96, 0.72, 0.38)  # placeholder, no es arte final
-	body.set_surface_override_material(0, mat)
-	player.add_child(body)
+	var head := Node3D.new()
+	head.name = "Head"
+	head.position = Vector3(0.0, 0.6, 0.0)  # top de la cápsula (centro + mitad alto)
+	player.add_child(head)
 
-	# "Ojos" simples para que se vea hacia dónde mira (placeholder nomás)
-	var eyes := MeshInstance3D.new()
-	var eyes_mesh := BoxMesh.new()
-	eyes_mesh.size = Vector3(0.5, 0.12, 0.12)
-	var eyes_mat := StandardMaterial3D.new()
-	eyes_mat.albedo_color = Color(0.15, 0.12, 0.1)
-	eyes_mesh.material = eyes_mat
-	eyes.mesh = eyes_mesh
-	eyes.position = Vector3(0.0, 0.55, -0.32)
-	player.add_child(eyes)
+	var camera := Camera3D.new()
+	camera.fov = 78.0
+	camera.current = true
+	head.add_child(camera)
+
+	_setup_tool_viewmodel(camera)
 
 	add_child(player)
+
+
+## Herramienta en primera persona, anclada a la cámara (no al Head) para que
+## no se sienta rara con el head-bob del futuro. Tier según la mejor mejora
+## de clic comprada (ver _update_tool_tier) — arranca como una maza simple.
+func _setup_tool_viewmodel(camera: Camera3D) -> void:
+	tool_viewmodel = Node3D.new()
+	tool_viewmodel.name = "ToolViewmodel"
+	tool_viewmodel.position = Vector3(0.34, -0.32, -0.55)
+	tool_viewmodel.rotation_degrees = Vector3(0.0, 25.0, 15.0)
+	camera.add_child(tool_viewmodel)
+
+	var handle := MeshInstance3D.new()
+	var handle_mesh := CylinderMesh.new()
+	handle_mesh.top_radius = 0.035
+	handle_mesh.bottom_radius = 0.045
+	handle_mesh.height = 0.55
+	var handle_mat := StandardMaterial3D.new()
+	handle_mat.albedo_color = Color(0.45, 0.3, 0.18)
+	handle.mesh = handle_mesh
+	handle.set_surface_override_material(0, handle_mat)
+	handle.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	tool_viewmodel.add_child(handle)
+
+	var tool_head_mesh := MeshInstance3D.new()
+	tool_head_shape = BoxMesh.new()
+	tool_head_shape.size = Vector3(0.22, 0.14, 0.14)
+	tool_head_mat = StandardMaterial3D.new()
+	tool_head_mat.albedo_color = Color(0.55, 0.56, 0.6)
+	tool_head_mat.metallic = 0.35
+	tool_head_mesh.mesh = tool_head_shape
+	tool_head_mesh.set_surface_override_material(0, tool_head_mat)
+	tool_head_mesh.position = Vector3(0.3, 0.0, 0.0)
+	tool_viewmodel.add_child(tool_head_mesh)
+
+
+## La herramienta en mano cambia de tamaño/color según la mejor mejora de
+## clic comprada (Data.GLOBAL_UPGRADES "kind":"click" — ver data.gd), para
+## que desbloquear una herramienta nueva se note también en primera persona
+## y no solo en el número de daño.
+const TOOL_TIERS: Array[Dictionary] = [
+	{"upgrade": "",         "scale": 1.0, "color": Color(0.55, 0.56, 0.6)},   # maza básica
+	{"upgrade": "g_guantes", "scale": 1.15, "color": Color(0.55, 0.56, 0.6)}, # Maza improvisada ×2
+	{"upgrade": "g_maza",    "scale": 1.4, "color": Color(0.75, 0.55, 0.25)}, # Pico 2×2
+	{"upgrade": "g_exo",     "scale": 1.7, "color": Color(0.55, 0.85, 0.9)},  # Demoledor cuántico 3×3
+]
+
+
+func _update_tool_tier() -> void:
+	var tier: int = 0
+	for i in range(1, TOOL_TIERS.size()):
+		if Game.state.upgrades.get(TOOL_TIERS[i].upgrade, false):
+			tier = i
+	if tier == tool_tier or not tool_head_shape:
+		return
+	tool_tier = tier
+	var info: Dictionary = TOOL_TIERS[tier]
+	tool_head_shape.size = Vector3(0.22, 0.14, 0.14) * info.scale
+	tool_head_mat.albedo_color = info.color
 
 
 ## Grúa de demolición junto al edificio: mástil + brazo + cable + bola de
@@ -281,29 +380,6 @@ func _setup_demolition_rig() -> void:
 	ball.set_surface_override_material(0, ball_mat)
 	ball.position = Vector3(2.9, -2.6, 0.0)
 	rig_boom.add_child(ball)
-
-
-func _setup_camera() -> void:
-	camera = Camera3D.new()
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 14.0
-	camera.position = Vector3(11.0, 9.0, 11.0)
-	camera.current = true
-	add_child(camera)
-	_update_camera()
-
-
-## Cámara tipo diorama: sigue la altura real de la torre (depende de la banda
-## del edificio actual, no todos tienen pisos de la misma altura) con un
-## zoom suave en vez de quedar fija (una torre de 300 pisos no entraría
-## nunca en cuadro).
-func _update_camera() -> void:
-	var h: float = current_tower_height
-	var target_y: float = h * 0.5 + 2.0
-	var target_size: float = max(12.0, h * 0.55 + 8.0)
-	camera.size = lerp(camera.size, target_size, 0.06)
-	camera.position.y = lerp(camera.position.y, target_y + 7.0, 0.06)
-	camera.look_at(Vector3(0.0, target_y, 0.0), Vector3.UP)
 
 
 ## ---------- Edificio actual (banda visual según Data.building_info) ----------
@@ -388,7 +464,7 @@ func _setup_ui() -> void:
 	# comprar minions/pisos/mejoras ahora vive en el panel lateral derecho
 	# (ver scripts/ui_panel.gd), para no duplicar controles.
 	var click_btn := _make_button("🔨 ¡Demoler!", Vector2(16, -80))
-	click_btn.pressed.connect(func(): Game.do_click())
+	click_btn.pressed.connect(_demolish_swing)
 	root.add_child(click_btn)
 
 	var panel := Control.new()
